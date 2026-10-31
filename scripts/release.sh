@@ -32,7 +32,7 @@ xcrun stapler validate "$APP" >/dev/null || fail "the app has no notarization ti
 BUILT=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")
 [ "$BUILT" = "$VERSION" ] || fail "the app says $BUILT, project.yml $VERSION"
 
-gh release create "$TAG" "$ZIP" --target "$HEAD" --title "WiFiDetect $VERSION" \
+gh release create "$TAG" "$ZIP" --target "$HEAD" --title "$TAG" \
     --notes "${NOTES:-WiFiDetect $VERSION for macOS 26 or later, signed with Developer ID and notarized by Apple. Unzip and move WiFiDetect to Applications.}" \
     || fail "gh release create failed"
 echo "== released $TAG"
