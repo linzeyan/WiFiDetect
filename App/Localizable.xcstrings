@@ -1173,6 +1173,7 @@
       }
     },
     "Change Password…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -1723,6 +1724,7 @@
       }
     },
     "Enter Password…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -3573,6 +3575,7 @@
       }
     },
     "Reading the router's 4G signal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -3963,6 +3966,7 @@
       }
     },
     "Router 4G" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -3983,6 +3987,7 @@
       }
     },
     "Router 4G signal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -4083,6 +4088,7 @@
       }
     },
     "Saved in your keychain" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -4162,6 +4168,27 @@
         }
       }
     },
+    "See the 4G signal the router itself gets from the carrier, not this Mac's or your phone's. WiFiDetect signs in to the router's web page to read it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看路由器本身從電信業者收到的 4G 訊號，不是這台 Mac 或你手機的。WiFiDetect 會登入路由器的網頁來讀取。"
+          }
+        }
+      }
+    },
+    "See the 4G signal the router itself gets from the carrier: not this Mac's, and not your phone's. WiFiDetect signs in to the router's web page to read it." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看路由器本身從電信業者收到的 4G 訊號，不是這台 Mac 的，也不是你手機的。WiFiDetect 會登入路由器的網頁來讀取。"
+          }
+        }
+      }
+    },
     "Seeing traffic means reading packets, which macOS allows only as root. WiFiDetect installs a small helper that does just that, and nothing else." : {
       "localizations" : {
         "zh-Hant" : {
@@ -4233,6 +4260,7 @@
       }
     },
     "Set Up Router…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -4332,12 +4360,63 @@
         }
       }
     },
+    "Sign In" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入"
+          }
+        }
+      }
+    },
     "Sign In Again" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新登入"
+          }
+        }
+      }
+    },
+    "Sign In to Your Router" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入路由器"
+          }
+        }
+      }
+    },
+    "Sign Out" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登出"
+          }
+        }
+      }
+    },
+    "Sign out of the router and forget its password" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登出路由器並忘記它的密碼"
+          }
+        }
+      }
+    },
+    "Sign out of the router?" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要登出路由器嗎？"
           }
         }
       }
@@ -4483,6 +4562,7 @@
       }
     },
     "Start Reading" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -4563,6 +4643,7 @@
       }
     },
     "Stop Reading" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -4588,6 +4669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止接收，清單維持現狀"
+          }
+        }
+      }
+    },
+    "Supported for now: %@. The password stays in your keychain. A wrong password stops the sign-ins, so the router doesn't lock you out." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前支援：%@。密碼只存在你的鑰匙圈。密碼錯誤時會停止登入，以免路由器鎖住帳號。"
           }
         }
       }
@@ -4842,6 +4933,16 @@
         }
       }
     },
+    "The router turned down the sign-in (code %@)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器拒絕了登入（代碼 %@）。"
+          }
+        }
+      }
+    },
     "The router's 4G signal is good" : {
       "localizations" : {
         "zh-Hant" : {
@@ -5013,6 +5114,7 @@
       }
     },
     "This is the 4G link of the router this Mac's Wi-Fi goes through, not this Mac's and not your phone's: WiFiDetect signs in to the router's web page as admin and reads what the router reports. Only Alcatel and TCL LINKHUB routers (such as the HH71) are supported for now. A wrong password stops the sign-ins, so the router doesn't lock you out." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -5550,6 +5652,16 @@
       "shouldTranslate" : false,
       "localizations" : {}
     },
+    "WiFiDetect hasn't been tried on a %@ router yet; it follows the router's published web API. If signing in fails, the message shows what the router answered." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 還沒在 %@ 路由器上實際試過，是照它公開的網頁 API 實作的。如果登入失敗，訊息會顯示路由器回了什麼。"
+          }
+        }
+      }
+    },
     "WiFiDetect needs Bluetooth access to hear nearby devices. It never connects to them." : {
       "localizations" : {
         "zh-Hant" : {
@@ -5560,12 +5672,33 @@
         }
       }
     },
+    "WiFiDetect stopped signing in so the router doesn't lock you out." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 已停止登入，以免路由器鎖住帳號。"
+          }
+        }
+      }
+    },
     "WiFiDetect stopped signing in so the router doesn't lock you out. Enter the right password to go on." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "WiFiDetect 已停止登入，避免路由器把你鎖住。輸入正確的密碼才會繼續。"
+          }
+        }
+      }
+    },
+    "WiFiDetect stops reading the router's 4G and forgets its password. You can sign in to another router afterwards." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 會停止讀取路由器的 4G，並忘記它的密碼。之後可以改登入另一台路由器。"
           }
         }
       }
@@ -5591,6 +5724,7 @@
       }
     },
     "Your router's own 4G link, as the router reports it: not this Mac's, and not your phone's. WiFiDetect signs in to the router to read it. Only Alcatel and TCL LINKHUB routers are supported for now." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {

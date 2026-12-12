@@ -53,6 +53,81 @@ struct LinkHubTests {
     }
 }
 
+/// No Huawei router was at hand: the vectors come from running huawei-lte-api's own
+/// Python (User.py, scram_client_proof and _encode_password) on the same inputs.
+struct HuaweiTests {
+    /// The firmware swaps HMAC key and message against RFC 5802; an RFC proof gets 108006,
+    /// which counts as a wrong password.
+    @Test func scramProofMatchesTheReferenceClient() throws {
+        let salt = try #require(Data(hex: "00112233445566778899aabbccddeeff"))
+        let (proof, server) = HuaweiRouter.scramProof(password: "secret", salt: salt, iterations: 100, firstNonce: String(repeating: "a", count: 64), serverNonce: String(repeating: "b", count: 64) + "cccccccc")
+        #expect(proof == "dcfd683eacbf9db6418228e647d28952f9ccb08f5d1ec68dfb0aa32ed06e323d")
+        #expect(server == "38123d9800299bf3cff38d7fa626da4ec753cf7ea0aef93af69c217f98d524c2")
+    }
+
+    @Test func sha256PasswordMatchesTheReferenceClient() {
+        #expect(HuaweiRouter.sha256Password(username: "admin", password: "secret", token: "tok123") == "NDAxZWVmOWNiMTA3MzBjNjkwN2YzZGU1NTQ1ODUzY2JjNzg2MzIwNmUzZWQzNzY1MjRkYWRlMTk4YjY2Yjk0Nw==")
+    }
+
+    /// Figures carry their units, and some firmware sends RSRQ with a decimal.
+    @Test func parsesFiguresWithUnits() throws {
+        let signal = try xml("<response><rsrp>-108dBm</rsrp><rsrq>-13.0dB</rsrq><rssi>-79dBm</rssi><sinr>2dB</sinr><cell_id>36657366</cell_id></response>")
+        let status = try xml("<response><CurrentNetworkType>19</CurrentNetworkType><SignalIcon>3</SignalIcon></response>")
+        let plmn = try xml("<response><FullName>Chunghwa Telecom</FullName><ShortName>CHT</ShortName></response>")
+        let traffic = try xml("<response><CurrentDownload>1000</CurrentDownload><CurrentUpload>200</CurrentUpload></response>")
+        let reading = HuaweiRouter.reading(signal: signal, status: status, plmn: plmn, traffic: traffic, date: .now)
+        #expect(reading.rsrp == -108)
+        #expect(reading.rsrq == -13)
+        #expect(reading.sinr == 2)
+        #expect(reading.technology == "4G")
+        #expect(reading.carrier == "Chunghwa Telecom")
+        #expect(reading.bars == 3)
+        #expect(reading.receivedBytes == 1000)
+    }
+
+    @Test func noServiceMeansNoFigures() throws {
+        let signal = try xml("<response><rsrp>-108dBm</rsrp><sinr>2dB</sinr></response>")
+        let status = try xml("<response><CurrentNetworkType>0</CurrentNetworkType></response>")
+        let reading = HuaweiRouter.reading(signal: signal, status: status, plmn: [:], traffic: [:], date: .now)
+        #expect(reading.rsrp == nil && reading.sinr == nil)
+    }
+
+    @Test func readsErrorsAndTokens() throws {
+        let error = try #require(HiLinkXML.parse(Data("<?xml version=\"1.0\"?><error><code>108006</code><message></message></error>".utf8)))
+        #expect(error.root == "error" && error.fields["code"] == "108006")
+        #expect(HuaweiRouter.csrfTokens(in: #"<meta name="csrf_token" content="abc123"/><meta name="csrf_token" content="def456"/>"#) == ["abc123", "def456"])
+    }
+
+    private func xml(_ text: String) throws -> [String: String] {
+        try #require(HiLinkXML.parse(Data(text.utf8))).fields
+    }
+}
+
+/// ZTE goform: the hash is checked against the Home Assistant client's (mc.py) Python.
+struct ZTETests {
+    @Test func hashedPasswordMatchesTheReferenceClient() {
+        #expect(ZTERouter.hashedPassword("secret", nonce: "ABCDEF") == "D82D6A33533518422522438D1974122B7FD0D53A54BBF46FB4D8D68D0FEC7C14")
+    }
+
+    /// Field names from the client's request list; the values are made up, since no
+    /// captured answer was found.
+    @Test func readsLTEFigures() {
+        let reading = ZTERouter.reading(["network_type": "LTE", "network_provider": "FET", "lte_rsrp": "-95", "lte_rsrq": "-11", "lte_snr": "7", "signalbar": "3", "realtime_rx_bytes": "500"], date: .now)
+        #expect(reading.rsrp == -95 && reading.rsrq == -11 && reading.sinr == 7)
+        #expect(reading.technology == "4G" && reading.carrier == "FET" && reading.receivedBytes == 500)
+    }
+
+    @Test func limitedServiceMeansNoFigures() {
+        let reading = ZTERouter.reading(["network_type": "Limited Service", "lte_rsrp": "-95"], date: .now)
+        #expect(reading.rsrp == nil && reading.technology == nil)
+    }
+
+    /// Any other refusal must stop the sign-ins too, or polling spends the lockout counter.
+    @Test func unknownRefusalStopsPolling() {
+        #expect(CellularError.signInRejected("1").stopsPolling)
+    }
+}
+
 struct CellularGradeTests {
     @Test(arguments: [
         (CellularMetric.rsrp, -80, SignalGrade.excellent), (.rsrp, -81, .good), (.rsrp, -90, .good), (.rsrp, -100, .fair), (.rsrp, -101, .poor),

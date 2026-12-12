@@ -27,6 +27,7 @@ enum CellularError: Error, Equatable, LocalizedError {
     case noPassword
     case wrongPassword(attemptsLeft: Int?)
     case locked(minutes: Int?)
+    case signInRejected(String)
     case unreachable(String)
     case unexpected(String)
 
@@ -42,6 +43,8 @@ enum CellularError: Error, Equatable, LocalizedError {
             String(localized: "The router has locked sign-in after too many wrong passwords. Try again in \(minutes) minutes.")
         case .locked(nil):
             String(localized: "The router has locked sign-in after too many wrong passwords.")
+        case .signInRejected(let code):
+            String(localized: "The router turned down the sign-in (code \(code)).")
         case .unreachable(let detail):
             String(localized: "Can't reach the router: \(detail)")
         case .unexpected(let detail):
@@ -51,7 +54,7 @@ enum CellularError: Error, Equatable, LocalizedError {
 
     var guardsLockout: Bool {
         switch self {
-        case .wrongPassword, .locked: true
+        case .wrongPassword, .locked, .signInRejected: true
         default: false
         }
     }
@@ -59,7 +62,7 @@ enum CellularError: Error, Equatable, LocalizedError {
     /// Signing in again with the same password would only spend the router's attempts.
     var stopsPolling: Bool {
         switch self {
-        case .noPassword, .wrongPassword, .locked: true
+        case .noPassword, .wrongPassword, .locked, .signInRejected: true
         case .unreachable, .unexpected: false
         }
     }
@@ -73,25 +76,35 @@ protocol CellularRouter: Sendable {
 }
 
 enum RouterModel: String, CaseIterable, Identifiable, Sendable {
-    case linkHub
+    case linkHub, huawei, zte
 
     var id: Self { self }
 
     var name: String {
         switch self {
         case .linkHub: "Alcatel / TCL LINKHUB"
+        case .huawei: "Huawei HiLink"
+        case .zte: "ZTE"
         }
     }
 
     var defaultHost: String {
         switch self {
         case .linkHub: "192.168.11.1"
+        case .huawei: "192.168.8.1"
+        case .zte: "192.168.0.1"
         }
+    }
+
+    var isTriedOnRouter: Bool {
+        self == .linkHub
     }
 
     func router(host: String, password: String) -> any CellularRouter {
         switch self {
         case .linkHub: LinkHubRouter(host: host, password: password)
+        case .huawei: HuaweiRouter(host: host, password: password)
+        case .zte: ZTERouter(host: host, password: password)
         }
     }
 }
@@ -337,7 +350,10 @@ final class CellularMonitor {
     private(set) var isConnecting = false
 
     var model: RouterModel {
-        didSet { defaults.set(model.rawValue, forKey: Keys.model) }
+        didSet {
+            defaults.set(model.rawValue, forKey: Keys.model)
+            if host == oldValue.defaultHost || host.isEmpty { host = model.defaultHost }
+        }
     }
     var host: String {
         didSet { defaults.set(host, forKey: Keys.host) }
@@ -373,14 +389,21 @@ final class CellularMonitor {
     var latest: CellularReading? { readings.last }
     private(set) var hasPassword = false
 
-    /// Saves the password and starts over with it.
-    func connect(password: String) {
+    /// Whether the page should ask for the router and its password rather than show readings.
+    var needsSignIn: Bool {
+        !isEnabled || error?.stopsPolling == true
+    }
+
+    /// Saves the password and starts reading with it.
+    func signIn(password: String) {
         keychain.setPassword(password)
         hasPassword = true
         if isEnabled { restart() } else { isEnabled = true }
     }
 
-    func disconnect() {
+    /// Stops reading, signs out of the router and forgets the password.
+    func signOut() {
+        keychain.deletePassword()
         isEnabled = false
     }
 
@@ -468,6 +491,10 @@ struct CellularKeychain: Sendable {
             return nil
         }
         return String(data: data, encoding: .utf8)
+    }
+
+    func deletePassword() {
+        SecItemDelete(query as CFDictionary)
     }
 
     func setPassword(_ password: String) {

@@ -2,35 +2,38 @@ import SwiftUI
 
 struct CellularView: View {
     @Environment(CellularMonitor.self) private var monitor
-    @Environment(\.openSettings) private var openSettings
-    @AppStorage(SettingsKey.settingsTab) private var settingsTab = SettingsTab.wifi
     @State private var window = CellularWindow.fiveMinutes
     @State private var showsDetails = true
+    @State private var confirmsSignOut = false
 
     var body: some View {
+        let signedIn = !monitor.needsSignIn
         Group {
-            if !monitor.isEnabled {
-                ContentUnavailableView {
-                    Label("Router 4G Signal", systemImage: "antenna.radiowaves.left.and.right")
-                } description: {
-                    Text("Your router's own 4G link, as the router reports it: not this Mac's, and not your phone's. WiFiDetect signs in to the router to read it. Only Alcatel and TCL LINKHUB routers are supported for now.")
-                } actions: {
-                    Button("Set Up Router…") { showSettings() }
-                }
-            } else {
+            if signedIn {
                 ScrollView { content }
+            } else {
+                ScrollView { RouterSignIn().padding(20) }
             }
         }
         .navigationTitle("Router 4G Signal")
-        .navigationSubtitle(monitor.isEnabled ? String("\(monitor.model.name) · \(monitor.host)") : String())
+        .navigationSubtitle(signedIn ? String("\(monitor.model.name) · \(monitor.host)") : String())
         .toolbar {
-            if monitor.isEnabled {
+            if signedIn {
+                Button { confirmsSignOut = true } label: {
+                    Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+                .help("Sign out of the router and forget its password")
+                .confirmationDialog("Sign out of the router?", isPresented: $confirmsSignOut) {
+                    Button("Sign Out") { monitor.signOut() }
+                } message: {
+                    Text("WiFiDetect stops reading the router's 4G and forgets its password. You can sign in to another router afterwards.")
+                }
                 Button { showsDetails.toggle() } label: {
                     Label("Cell Details", systemImage: "info.circle")
                 }
             }
         }
-        .inspector(isPresented: Binding { showsDetails && monitor.isEnabled } set: { showsDetails = $0 }) {
+        .inspector(isPresented: Binding { showsDetails && signedIn } set: { showsDetails = $0 }) {
             CellularDetails()
                 .inspectorColumnWidth(min: 240, ideal: 260)
         }
@@ -39,7 +42,7 @@ struct CellularView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 24) {
             if let error = monitor.error {
-                ErrorBanner(error: error, settings: showSettings)
+                ErrorBanner(error: error)
             }
             if monitor.isConnecting, monitor.latest == nil {
                 ProgressView("Signing in to the router…")
@@ -58,10 +61,80 @@ struct CellularView: View {
         }
         .padding(20)
     }
+}
 
-    private func showSettings() {
-        settingsTab = .cellular
-        openSettings()
+/// Which router, where, and its password, on the page itself.
+private struct RouterSignIn: View {
+    @Environment(CellularMonitor.self) private var monitor
+    @State private var password = ""
+
+    var body: some View {
+        @Bindable var monitor = monitor
+        VStack(spacing: 20) {
+            VStack(spacing: 8) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.system(size: 36))
+                    .foregroundStyle(.secondary)
+                Text("Sign In to Your Router")
+                    .font(.title2.weight(.semibold))
+                Text("See the 4G signal the router itself gets from the carrier, not this Mac's or your phone's. WiFiDetect signs in to the router's web page to read it.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Form {
+                Section {
+                    Picker("Router", selection: $monitor.model) {
+                        ForEach(RouterModel.allCases) { Text($0.name).tag($0) }
+                    }
+                    TextField("Address", text: $monitor.host, prompt: Text(monitor.model.defaultHost))
+                    SecureField("Admin password", text: $password, prompt: Text("The password of the router's web page"))
+                        .onSubmit(signIn)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 8) {
+                    if !monitor.model.isTriedOnRouter {
+                        Text("WiFiDetect hasn't been tried on a \(monitor.model.name) router yet; it follows the router's published web API. If signing in fails, the message shows what the router answered.")
+                            .foregroundStyle(.secondary)
+                    }
+                    if let error = monitor.error {
+                        Label {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(error.localizedDescription)
+                                if error.guardsLockout {
+                                    Text("WiFiDetect stopped signing in so the router doesn't lock you out.")
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusCritical)
+                        }
+                        .textSelection(.enabled)
+                    }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
+            Button("Sign In", action: signIn)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .disabled(password.isEmpty || monitor.host.trimmingCharacters(in: .whitespaces).isEmpty)
+            Text("Supported for now: \(RouterModel.allCases.map(\.name).formatted(.list(type: .or))). The password stays in your keychain. A wrong password stops the sign-ins, so the router doesn't lock you out.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: 460)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func signIn() {
+        guard !password.isEmpty else { return }
+        monitor.signIn(password: password)
+        password = ""
     }
 }
 
@@ -81,28 +154,14 @@ enum CellularWindow: TimeInterval, CaseIterable, Identifiable {
 
 private struct ErrorBanner: View {
     let error: CellularError
-    let settings: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Label {
+            Text(error.localizedDescription).textSelection(.enabled)
+        } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusCritical)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(error.localizedDescription).textSelection(.enabled)
-                if error.guardsLockout {
-                    Text("WiFiDetect stopped signing in so the router doesn't lock you out. Enter the right password to go on.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            if error.stopsPolling {
-                if case .noPassword = error {
-                    Button("Enter Password…", action: settings)
-                } else {
-                    Button("Change Password…", action: settings)
-                }
-            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
     }

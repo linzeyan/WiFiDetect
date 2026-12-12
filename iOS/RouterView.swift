@@ -4,29 +4,26 @@ import SwiftUI
 /// Not this device's own cellular signal, which iOS doesn't give apps.
 struct RouterView: View {
     @Environment(CellularMonitor.self) private var monitor
-    @State private var isEditing = false
+    @State private var confirmsSignOut = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if monitor.isEnabled {
-                    reading
+                if monitor.needsSignIn {
+                    RouterSignIn()
                 } else {
-                    RouterSetup(done: {})
+                    reading
                 }
             }
             .navigationTitle("Router 4G")
             .toolbar {
-                if monitor.isEnabled {
-                    Button("Router") { isEditing = true }
-                }
-            }
-            .sheet(isPresented: $isEditing) {
-                NavigationStack {
-                    RouterSetup(done: { isEditing = false })
-                        .navigationTitle("Router")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar { Button("Done") { isEditing = false } }
+                if !monitor.needsSignIn {
+                    Button("Sign Out") { confirmsSignOut = true }
+                        .confirmationDialog("Sign out of the router?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
+                            Button("Sign Out", role: .destructive) { monitor.signOut() }
+                        } message: {
+                            Text("WiFiDetect stops reading the router's 4G and forgets its password. You can sign in to another router afterwards.")
+                        }
                 }
             }
         }
@@ -39,10 +36,6 @@ struct RouterView: View {
                     Label {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(error.localizedDescription)
-                            if error.guardsLockout {
-                                Text("WiFiDetect stopped signing in so the router doesn't lock you out. Enter the right password under Router.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
                         }
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusCritical)
@@ -69,9 +62,8 @@ struct RouterView: View {
     }
 }
 
-private struct RouterSetup: View {
+private struct RouterSignIn: View {
     @Environment(CellularMonitor.self) private var monitor
-    let done: () -> Void
     @State private var password = ""
 
     var body: some View {
@@ -85,33 +77,47 @@ private struct RouterSetup: View {
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                SecureField("Admin password", text: $password, prompt: Text(monitor.hasPassword ? "Saved in your keychain" : "Router web page password"))
-                    .onSubmit(connect)
+                SecureField("Admin password", text: $password, prompt: Text("Router web page password"))
+                    .onSubmit(signIn)
             } header: {
-                Text("Router 4G signal")
+                Text("Sign in to your router")
             } footer: {
-                Text("Shows the 4G link of the router your Wi-Fi goes through, not this iPhone's: WiFiDetect signs in to the router's web page and reads what the router reports. Only Alcatel and TCL LINKHUB routers (such as the HH71) are supported for now. A wrong password stops the sign-ins, so the router doesn't lock you out.")
+                Text("Shows the 4G signal the router your Wi-Fi goes through gets from the carrier, not this iPhone's. Supported for now: \(RouterModel.allCases.map(\.name).formatted(.list(type: .or))).")
             }
-            Section {
-                Button(monitor.isEnabled ? "Sign In Again" : "Start Reading", action: connect)
-                    .disabled(password.isEmpty && !monitor.hasPassword)
-                if monitor.isEnabled {
-                    Button("Stop Reading", role: .destructive) {
-                        monitor.disconnect()
-                        done()
+            if !monitor.model.isTriedOnRouter {
+                Section {
+                    Text("WiFiDetect hasn't been tried on a \(monitor.model.name) router yet; it follows the router's published web API. If signing in fails, the message shows what the router answered.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let error = monitor.error {
+                Section {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(error.localizedDescription)
+                            if error.guardsLockout {
+                                Text("WiFiDetect stopped signing in so the router doesn't lock you out.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusCritical)
                     }
                 }
+            }
+            Section {
+                Button("Sign In", action: signIn)
+                    .disabled(password.isEmpty || monitor.host.trimmingCharacters(in: .whitespaces).isEmpty)
+            } footer: {
+                Text("The password stays in your keychain. A wrong password stops the sign-ins, so the router doesn't lock you out.")
             }
         }
     }
 
-    private func connect() {
-        if password.isEmpty {
-            monitor.isEnabled = true
-        } else {
-            monitor.connect(password: password)
-            password = ""
-        }
-        done()
+    private func signIn() {
+        guard !password.isEmpty else { return }
+        monitor.signIn(password: password)
+        password = ""
     }
 }

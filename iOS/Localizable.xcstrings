@@ -286,6 +286,7 @@
       }
     },
     "Done" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -824,6 +825,7 @@
       }
     },
     "Router 4G signal" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -864,6 +866,7 @@
       }
     },
     "Saved in your keychain" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -904,11 +907,22 @@
       }
     },
     "Shows the 4G link of the router your Wi-Fi goes through, not this iPhone's: WiFiDetect signs in to the router's web page and reads what the router reports. Only Alcatel and TCL LINKHUB routers (such as the HH71) are supported for now. A wrong password stops the sign-ins, so the router doesn't lock you out." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示的是你的 Wi-Fi 所連路由器的 4G 連線，不是這支 iPhone 的：WiFiDetect 登入路由器的管理網頁，讀取路由器回報的數值。目前只支援 Alcatel 與 TCL LINKHUB 路由器（例如 HH71）。密碼錯誤時會停止登入，避免路由器把你鎖住。"
+          }
+        }
+      }
+    },
+    "Shows the 4G signal the router your Wi-Fi goes through gets from the carrier, not this iPhone's. Supported for now: %@." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示你連的 Wi-Fi 路由器從電信業者收到的 4G 訊號，不是這支 iPhone 的。目前支援：%@。"
           }
         }
       }
@@ -923,12 +937,53 @@
         }
       }
     },
+    "Sign In" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入"
+          }
+        }
+      }
+    },
     "Sign In Again" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新登入"
+          }
+        }
+      }
+    },
+    "Sign Out" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登出"
+          }
+        }
+      }
+    },
+    "Sign in to your router" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入路由器"
+          }
+        }
+      }
+    },
+    "Sign out of the router?" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要登出路由器嗎？"
           }
         }
       }
@@ -984,6 +1039,7 @@
       }
     },
     "Start Reading" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -994,6 +1050,7 @@
       }
     },
     "Stop Reading" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -1029,6 +1086,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac 傳來的資料超出預期。"
+          }
+        }
+      }
+    },
+    "The password stays in your keychain. A wrong password stops the sign-ins, so the router doesn't lock you out." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼只存在你的鑰匙圈。密碼錯誤時會停止登入，以免路由器鎖住帳號。"
           }
         }
       }
@@ -1079,6 +1146,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "路由器不接受這個密碼。再錯 %lld 次就會鎖住登入。"
+          }
+        }
+      }
+    },
+    "The router turned down the sign-in (code %@)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器拒絕了登入（代碼 %@）。"
           }
         }
       }
@@ -1290,6 +1367,16 @@
         }
       }
     },
+    "WiFiDetect hasn't been tried on a %@ router yet; it follows the router's published web API. If signing in fails, the message shows what the router answered." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 還沒在 %@ 路由器上實際試過，是照它公開的網頁 API 實作的。如果登入失敗，訊息會顯示路由器回了什麼。"
+          }
+        }
+      }
+    },
     "WiFiDetect needs Bluetooth access to hear nearby devices. It never connects to them." : {
       "localizations" : {
         "zh-Hant" : {
@@ -1310,12 +1397,33 @@
         }
       }
     },
+    "WiFiDetect stopped signing in so the router doesn't lock you out." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 已停止登入，以免路由器鎖住帳號。"
+          }
+        }
+      }
+    },
     "WiFiDetect stopped signing in so the router doesn't lock you out. Enter the right password under Router." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "WiFiDetect 已停止登入，避免路由器把你鎖住。請在「路由器」輸入正確的密碼。"
+          }
+        }
+      }
+    },
+    "WiFiDetect stops reading the router's 4G and forgets its password. You can sign in to another router afterwards." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 會停止讀取路由器的 4G，並忘記它的密碼。之後可以改登入另一台路由器。"
           }
         }
       }
