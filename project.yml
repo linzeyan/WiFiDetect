@@ -104,8 +104,12 @@ targetTemplates:
         NSLocationUsageDescription: WiFiDetect uses your location only to read the name (SSID) and access point (BSSID) of Wi-Fi networks. macOS hides them from apps without location access.
         # Only asked for when sharing with the iPhone is turned on (TN3179), and perhaps
         # when the router flow collector starts listening on every interface.
-        NSLocalNetworkUsageDescription: WiFiDetect shares this Mac's Wi-Fi readings with the WiFiDetect app on your iPhone or iPad, and receives flow records from your router when you turn that on.
+        NSLocalNetworkUsageDescription: WiFiDetect shares this Mac's Wi-Fi readings with the WiFiDetect app on your iPhone or iPad, receives flow records from your router when you turn that on, and reads your router's 4G signal when you set that up.
         NSBonjourServices: [_wifidetect._tcp]
+        NSBluetoothAlwaysUsageDescription: WiFiDetect listens for nearby Bluetooth devices to show how strong each one's signal is. It never connects to them.
+        # The router's web API is plain HTTP on the local network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zeyanlin.wifidetect
@@ -237,8 +241,11 @@ targets:
         # would otherwise stop to ask about export compliance.
         ITSAppUsesNonExemptEncryption: false
         # TN3179: without both, browsing fails without ever asking.
-        NSLocalNetworkUsageDescription: WiFiDetect finds your Mac on this network to show its Wi-Fi readings, and times round trips to your router.
+        NSLocalNetworkUsageDescription: WiFiDetect finds your Mac on this network to show its Wi-Fi readings, times round trips to your router, and reads your router's 4G signal when you set that up.
         NSBonjourServices: [_wifidetect._tcp]
+        NSBluetoothAlwaysUsageDescription: WiFiDetect listens for nearby Bluetooth devices to show how strong each one's signal is. It never connects to them.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         NSLocationWhenInUseUsageDescription: WiFiDetect uses your location only to read the name of the Wi-Fi network. iOS hides it from apps without location access.
     entitlements:
       path: iOS/WiFiDetectCompanion.entitlements

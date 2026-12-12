@@ -4,19 +4,23 @@ import SwiftUI
 struct CompanionApp: App {
     @State private var mac = MacClient()
     @State private var phone = PhoneMonitor()
+    @State private var bluetooth = BluetoothScanner()
+    @State private var cellular = CellularMonitor()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(mac)
                 .environment(phone)
+                .environment(bluetooth)
+                .environment(cellular)
         }
     }
 }
 
 private struct RootView: View {
     private enum Page: String {
-        case mac, phone
+        case mac, phone, bluetooth, router
     }
 
     @Environment(MacClient.self) private var mac
@@ -29,6 +33,8 @@ private struct RootView: View {
         TabView(selection: $page) {
             Tab("Mac", systemImage: "laptopcomputer", value: .mac) { MacView() }
             Tab("This Device", systemImage: PhoneView.symbol, value: .phone) { PhoneView() }
+            Tab("Bluetooth", systemImage: "dot.radiowaves.left.and.right", value: .bluetooth) { BluetoothListView() }
+            Tab("Router 4G", systemImage: "antenna.radiowaves.left.and.right", value: .router) { RouterView() }
         }
         .task(id: searchesForMacs) {
             if searchesForMacs { mac.start() }

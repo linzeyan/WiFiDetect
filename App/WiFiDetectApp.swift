@@ -15,6 +15,7 @@ struct WiFiDetectApp: App {
     @State private var watchlist: Watchlist
     // App-wide like capture: routers keep exporting with the window closed.
     @State private var routerFlows = RouterFlowStore()
+    @State private var cellular: CellularMonitor
     // Feeds capture's attribution and the proxy's capture; Settings turns both on.
     @State private var network: NetworkExtensionClient
     @AppStorage(SettingsKey.sampleRate) private var sampleRate = 2
@@ -27,6 +28,7 @@ struct WiFiDetectApp: App {
         let hostsTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let monitor = WiFiMonitor(store: hostsTests ? SampleStore(directory: .temporaryDirectory.appending(path: "WiFiDetect-test-host")) : SampleStore())
         _monitor = State(initialValue: monitor)
+        _cellular = State(initialValue: CellularMonitor(defaults: hostsTests ? UserDefaults(suiteName: "WiFiDetect-test-host")! : .standard))
         _companion = State(initialValue: CompanionServer(monitor: monitor))
         let traffic = TrafficStore()
         _traffic = State(initialValue: traffic)
@@ -51,6 +53,7 @@ struct WiFiDetectApp: App {
                 .environment(proxy)
                 .environment(watchlist)
                 .environment(routerFlows)
+                .environment(cellular)
         }
         .defaultSize(width: 1280, height: 860)
         // A scene's onChange, not a view's: it fires with no window open. start(hz:)
@@ -78,6 +81,7 @@ struct WiFiDetectApp: App {
                 .environment(watchlist)
                 .environment(routerFlows)
                 .environment(network)
+                .environment(cellular)
         }
     }
 }
@@ -92,7 +96,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 private enum Page: String {
-    case signal, nearby, traffic, connections, routerFlows, requests
+    case signal, nearby, bluetooth, cellular, traffic, connections, routerFlows, requests
 }
 
 /// WiFiDetect › About WiFiDetect: the standard panel, with the notices the Apache License
@@ -181,6 +185,7 @@ private struct ContentView: View {
     @AppStorage(SettingsKey.page) private var page = Page.signal
     // Owned here so scan results survive switching pages.
     @State private var scanner = NetworkScanner()
+    @State private var bluetooth = BluetoothScanner()
 
     var body: some View {
         NavigationSplitView {
@@ -188,6 +193,10 @@ private struct ContentView: View {
                 Section("Wi-Fi") {
                     Label("Signal", systemImage: "waveform.path.ecg").tag(Page.signal)
                     Label("Nearby Networks", systemImage: "wifi").tag(Page.nearby)
+                }
+                Section("Other Radios") {
+                    Label("Bluetooth Devices", systemImage: "dot.radiowaves.left.and.right").tag(Page.bluetooth)
+                    Label("Router 4G Signal", systemImage: "antenna.radiowaves.left.and.right").tag(Page.cellular)
                 }
                 Section("Traffic") {
                     Label("Overview", systemImage: "chart.xyaxis.line").tag(Page.traffic)
@@ -203,6 +212,8 @@ private struct ContentView: View {
             switch page {
             case .nearby: NearbyView(scanner: scanner)
             case .signal: SignalView()
+            case .bluetooth: BluetoothView(scanner: bluetooth)
+            case .cellular: CellularView()
             case .traffic: TrafficOverview()
             case .connections: ConnectionsView()
             case .routerFlows: RouterFlowsView()

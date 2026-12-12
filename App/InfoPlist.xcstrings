@@ -6,7 +6,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WiFiDetect 會與你 iPhone 或 iPad 上的 WiFiDetect App 分享這台 Mac 的 Wi-Fi 讀數，並在你開啟時接收路由器的流量紀錄。"
+            "value" : "WiFiDetect 會與你 iPhone 或 iPad 上的 WiFiDetect App 分享這台 Mac 的 Wi-Fi 讀數，在你開啟時接收路由器的流量紀錄，並在你設定後讀取路由器的 4G 訊號。"
           }
         }
       }
@@ -17,6 +17,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WiFiDetect 只會使用你的位置來讀取 Wi-Fi 網路的名稱（SSID）與無線基地台（BSSID）。macOS 會對沒有定位權限的 App 隱藏這些資訊。"
+          }
+        }
+      }
+    },
+    "NSBluetoothAlwaysUsageDescription" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 會接收附近藍牙裝置的訊號，顯示每台裝置的訊號強度，不會連上它們。"
           }
         }
       }

@@ -52,7 +52,8 @@
       }
     },
     "%lld ms" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "%lld-minute averages, shaded from lowest to highest reading" : {
       "localizations" : {
@@ -124,6 +125,26 @@
         }
       }
     },
+    "Address" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位址"
+          }
+        }
+      }
+    },
+    "Admin password" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理員密碼"
+          }
+        }
+      }
+    },
     "Allow in Settings" : {
       "localizations" : {
         "zh-Hant" : {
@@ -144,12 +165,102 @@
         }
       }
     },
+    "Bluetooth" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藍牙"
+          }
+        }
+      }
+    },
+    "Bluetooth Access Is Off" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藍牙權限已關閉"
+          }
+        }
+      }
+    },
+    "Bluetooth Is Off" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藍牙已關閉"
+          }
+        }
+      }
+    },
+    "Bluetooth LE" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藍牙 LE"
+          }
+        }
+      }
+    },
+    "Can't reach the router: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連不到路由器：%@"
+          }
+        }
+      }
+    },
+    "Carrier" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電信業者"
+          }
+        }
+      }
+    },
+    "Cell ID" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基地台 ID"
+          }
+        }
+      }
+    },
     "Channel" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "頻道"
+          }
+        }
+      }
+    },
+    "Classic, connected" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳統藍牙，已連線"
+          }
+        }
+      }
+    },
+    "Connectable" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可連線"
           }
         }
       }
@@ -170,6 +281,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法連線"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
           }
         }
       }
@@ -224,6 +345,26 @@
         }
       }
     },
+    "If the internet is still slow, look at Wi-Fi or at the carrier's network." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果上網還是慢，問題可能在 Wi-Fi 或電信業者的網路。"
+          }
+        }
+      }
+    },
+    "Interference is holding the router's 4G back" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "干擾拖慢了路由器的 4G"
+          }
+        }
+      }
+    },
     "Internet" : {
       "localizations" : {
         "zh-Hant" : {
@@ -264,6 +405,36 @@
         }
       }
     },
+    "Last 5 minutes" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 5 分鐘"
+          }
+        }
+      }
+    },
+    "Last heard" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後收到"
+          }
+        }
+      }
+    },
+    "Last minute. Walk toward the device and the line climbs." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一分鐘。往裝置走近，線就會往上升。"
+          }
+        }
+      }
+    },
     "Line" : {
       "localizations" : {
         "zh-Hant" : {
@@ -280,6 +451,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "連結品質"
+          }
+        }
+      }
+    },
+    "Listening for devices…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收裝置訊號⋯"
+          }
+        }
+      }
+    },
+    "Little of the cell's signal reaches the router. Move it toward a window, or up a floor, and watch RSRP as you move it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基地台的訊號只有一點點到得了路由器。把路由器移到窗邊或樓上，邊移邊看 RSRP。"
           }
         }
       }
@@ -335,7 +526,18 @@
       }
     },
     "Mac" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
+    },
+    "Maker" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "製造商"
+          }
+        }
+      }
     },
     "Median" : {
       "localizations" : {
@@ -353,6 +555,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "極低"
+          }
+        }
+      }
+    },
+    "Mobile network" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行動網路"
           }
         }
       }
@@ -387,12 +599,62 @@
         }
       }
     },
+    "No" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "否"
+          }
+        }
+      }
+    },
+    "No Bluetooth" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有藍牙"
+          }
+        }
+      }
+    },
     "No Wi-Fi interface" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有 Wi-Fi 介面"
+          }
+        }
+      }
+    },
+    "No longer in range" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已不在範圍內"
+          }
+        }
+      }
+    },
+    "No router password is saved. Enter it to start reading." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未儲存路由器密碼。輸入密碼後開始讀取。"
+          }
+        }
+      }
+    },
+    "No signal reading from the router yet" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有從路由器讀到訊號"
           }
         }
       }
@@ -447,6 +709,16 @@
         }
       }
     },
+    "Other signals drown out the cell's. Try the router at a window or higher up, away from other electronics, and watch SINR as you move it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他訊號蓋過了基地台的訊號。試著把路由器放到窗邊或高處、遠離其他電器，邊移邊看 SINR。"
+          }
+        }
+      }
+    },
     "Poor" : {
       "localizations" : {
         "zh-Hant" : {
@@ -457,8 +729,39 @@
         }
       }
     },
+    "Poor below" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低於此為差"
+          }
+        }
+      }
+    },
+    "Poor below %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低於 %@ 為差"
+          }
+        }
+      }
+    },
+    "RSRP: how much of the cell's signal reaches the router (dBm)" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RSRP：基地台訊號到達路由器的強度（dBm）"
+          }
+        }
+      }
+    },
     "RSSI" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Reconnecting…" : {
       "localizations" : {
@@ -510,12 +813,62 @@
         }
       }
     },
+    "Router 4G" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器 4G"
+          }
+        }
+      }
+    },
+    "Router 4G signal" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器的 4G 訊號"
+          }
+        }
+      }
+    },
+    "Router web page password" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器管理網頁的密碼"
+          }
+        }
+      }
+    },
+    "SINR: the cell's signal over interference (dB)" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SINR：基地台訊號與干擾的比值（dB）"
+          }
+        }
+      }
+    },
     "SNR" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "訊雜比"
+          }
+        }
+      }
+    },
+    "Saved in your keychain" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存在你的鑰匙圈"
           }
         }
       }
@@ -550,12 +903,32 @@
         }
       }
     },
+    "Shows the 4G link of the router your Wi-Fi goes through, not this iPhone's: WiFiDetect signs in to the router's web page and reads what the router reports. Only Alcatel and TCL LINKHUB routers (such as the HH71) are supported for now. A wrong password stops the sign-ins, so the router doesn't lock you out." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示的是你的 Wi-Fi 所連路由器的 4G 連線，不是這支 iPhone 的：WiFiDetect 登入路由器的管理網頁，讀取路由器回報的數值。目前只支援 Alcatel 與 TCL LINKHUB 路由器（例如 HH71）。密碼錯誤時會停止登入，避免路由器把你鎖住。"
+          }
+        }
+      }
+    },
     "Shows the signal chart of a Mac running WiFiDetect on this network. iOS will ask to let WiFiDetect find devices on your local network." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示此網路上正在執行 WiFiDetect 的 Mac 的訊號圖表。iOS 會詢問是否允許 WiFiDetect 尋找區域網路上的裝置。"
+          }
+        }
+      }
+    },
+    "Sign In Again" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新登入"
           }
         }
       }
@@ -580,6 +953,16 @@
         }
       }
     },
+    "Signal of %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的訊號"
+          }
+        }
+      }
+    },
     "Signal-to-noise ratio (dB)" : {
       "localizations" : {
         "zh-Hant" : {
@@ -590,12 +973,152 @@
         }
       }
     },
+    "Signing in to the router…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在登入路由器⋯"
+          }
+        }
+      }
+    },
+    "Start Reading" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始讀取"
+          }
+        }
+      }
+    },
+    "Stop Reading" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止讀取"
+          }
+        }
+      }
+    },
+    "Strongest first. Each signal is the median of the device's last %lld readings. Devices not heard for two minutes drop off the list." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最強的排最前面。每個訊號是該裝置最近 %lld 筆讀數的中位數。兩分鐘沒收到的裝置會從清單移除。"
+          }
+        }
+      }
+    },
+    "Technology" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技術"
+          }
+        }
+      }
+    },
     "The Mac sent more than expected." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac 傳來的資料超出預期。"
+          }
+        }
+      }
+    },
+    "The router answered in a way WiFiDetect doesn't understand: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器的回應 WiFiDetect 看不懂：%@"
+          }
+        }
+      }
+    },
+    "The router has locked sign-in after too many wrong passwords." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼錯太多次，路由器已鎖住登入。"
+          }
+        }
+      }
+    },
+    "The router has locked sign-in after too many wrong passwords. Try again in %lld minutes." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼錯太多次，路由器已鎖住登入。請在 %lld 分鐘後再試。"
+          }
+        }
+      }
+    },
+    "The router turned down the password." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器不接受這個密碼。"
+          }
+        }
+      }
+    },
+    "The router turned down the password. %lld attempts are left before it locks sign-in." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器不接受這個密碼。再錯 %lld 次就會鎖住登入。"
+          }
+        }
+      }
+    },
+    "The router's 4G signal is good" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器的 4G 訊號良好"
+          }
+        }
+      }
+    },
+    "The router's 4G signal is weak" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器的 4G 訊號太弱"
+          }
+        }
+      }
+    },
+    "The router's cell is busy or far away" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由器連的基地台太忙或太遠"
+          }
+        }
+      }
+    },
+    "The signal arrives but carries little: the cell is crowded or distant. A different spot can pick up a better cell." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訊號收得到，但品質差：基地台人多或距離遠。換個位置可能接到更好的基地台。"
           }
         }
       }
@@ -613,6 +1136,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這台裝置"
+          }
+        }
+      }
+    },
+    "This device can't listen for Bluetooth Low Energy devices." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置無法接收低功耗藍牙裝置的訊號。"
+          }
+        }
+      }
+    },
+    "This is your router's 4G, not this iPhone's: %@ at %@, read every 5 seconds while WiFiDetect is open." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This is your router's 4G, not this iPhone's: %1$@ at %2$@, read every 5 seconds while WiFiDetect is open."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是路由器的 4G，不是這支 iPhone 的：%1$@（%2$@），WiFiDetect 開著時每 5 秒讀取一次。"
+          }
+        }
+      }
+    },
+    "Through the router" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "經過路由器的流量"
           }
         }
       }
@@ -647,6 +1206,16 @@
         }
       }
     },
+    "Turn on Bluetooth in Control Center to see the devices around you." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在控制中心打開藍牙，就能看到你附近的裝置。"
+          }
+        }
+      }
+    },
     "Tx rate" : {
       "localizations" : {
         "zh-Hant" : {
@@ -663,6 +1232,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未知"
+          }
+        }
+      }
+    },
+    "Unnamed device" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未命名的裝置"
           }
         }
       }
@@ -698,7 +1277,8 @@
       }
     },
     "Wi-Fi" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Wi-Fi is off" : {
       "localizations" : {
@@ -710,12 +1290,42 @@
         }
       }
     },
+    "WiFiDetect needs Bluetooth access to hear nearby devices. It never connects to them." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 需要藍牙權限才能接收附近裝置的訊號，不會連上它們。"
+          }
+        }
+      }
+    },
     "WiFiDetect needs it to find your Mac." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "WiFiDetect 需要它才能找到你的 Mac。"
+          }
+        }
+      }
+    },
+    "WiFiDetect stopped signing in so the router doesn't lock you out. Enter the right password under Router." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WiFiDetect 已停止登入，避免路由器把你鎖住。請在「路由器」輸入正確的密碼。"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是"
           }
         }
       }
@@ -741,7 +1351,18 @@
       }
     },
     "—" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
+    },
+    "“%@” isn't an address" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」不是有效的位址"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

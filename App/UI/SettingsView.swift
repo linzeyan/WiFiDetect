@@ -29,7 +29,7 @@ enum SettingsKey {
 }
 
 enum SettingsTab: String {
-    case wifi, traffic, proxy, rules, helper
+    case wifi, cellular, traffic, proxy, rules, helper
 }
 
 struct SettingsView: View {
@@ -38,6 +38,7 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab("Wi-Fi", systemImage: "wifi", value: .wifi) { WiFiSettingsView() }
+            Tab("Router 4G", systemImage: "antenna.radiowaves.left.and.right", value: .cellular) { CellularSettingsView() }
             Tab("Traffic", systemImage: "chart.xyaxis.line", value: .traffic) { TrafficSettingsView() }
             Tab("Proxy", systemImage: "arrow.left.arrow.right", value: .proxy) { ProxySettingsView() }
             Tab("Rules", systemImage: "list.bullet.rectangle", value: .rules) { RulesSettingsView() }
@@ -125,6 +126,59 @@ private struct WiFiSettingsView: View {
             LabeledContent(label) {
                 Text(verbatim: "\(signed(value.wrappedValue)) \(unit)").monospacedDigit()
             }
+        }
+    }
+}
+
+/// Which router to read the 4G signal from, and its sign-in. The password goes to the
+/// keychain, never to defaults.
+private struct CellularSettingsView: View {
+    @Environment(CellularMonitor.self) private var monitor
+    @State private var password = ""
+
+    var body: some View {
+        @Bindable var monitor = monitor
+        Form {
+            Section {
+                Picker("Router", selection: $monitor.model) {
+                    ForEach(RouterModel.allCases) { Text($0.name).tag($0) }
+                }
+                TextField("Address", text: $monitor.host, prompt: Text(monitor.model.defaultHost))
+                SecureField("Admin password", text: $password, prompt: Text(monitor.hasPassword ? "Saved in your keychain" : "The password of the router's web page"))
+                    .onSubmit(connect)
+                HStack {
+                    Button(monitor.isEnabled ? "Sign In Again" : "Start Reading", action: connect)
+                        .disabled(password.isEmpty && !monitor.hasPassword)
+                        .keyboardShortcut(.defaultAction)
+                    if monitor.isEnabled {
+                        Button("Stop Reading") { monitor.disconnect() }
+                    }
+                    if monitor.isConnecting {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                if let error = monitor.error {
+                    Text(error.localizedDescription).foregroundStyle(Color.statusCritical).textSelection(.enabled)
+                } else if monitor.isEnabled, monitor.latest != nil {
+                    Label("Reading the router's 4G signal", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(Color.statusGood)
+                }
+            } header: {
+                Text("Router 4G signal")
+            } footer: {
+                Text("This is the 4G link of the router this Mac's Wi-Fi goes through, not this Mac's and not your phone's: WiFiDetect signs in to the router's web page as admin and reads what the router reports. Only Alcatel and TCL LINKHUB routers (such as the HH71) are supported for now. A wrong password stops the sign-ins, so the router doesn't lock you out.")
+            }
+        }
+        .formStyle(.grouped)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func connect() {
+        if password.isEmpty {
+            monitor.isEnabled = true
+        } else {
+            monitor.connect(password: password)
+            password = ""
         }
     }
 }
