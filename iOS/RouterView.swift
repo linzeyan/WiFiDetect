@@ -73,12 +73,18 @@ private struct RouterSignIn: View {
                 Picker("Router", selection: $monitor.model) {
                     ForEach(RouterModel.allCases) { Text($0.name).tag($0) }
                 }
-                TextField("Address", text: $monitor.host, prompt: Text(monitor.model.defaultHost))
-                    .keyboardType(.numbersAndPunctuation)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                SecureField("Admin password", text: $password, prompt: Text("Router web page password"))
-                    .onSubmit(signIn)
+                LabeledContent("Address") {
+                    TextField("Address", text: $monitor.host, prompt: Text(monitor.model.defaultHost))
+                        .keyboardType(.numbersAndPunctuation)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .multilineTextAlignment(.trailing)
+                }
+                LabeledContent("Admin password") {
+                    SecureField("Admin password", text: $password, prompt: Text("Required"))
+                        .multilineTextAlignment(.trailing)
+                        .onSubmit(signIn)
+                }
             } header: {
                 Text("Sign in to your router")
             } footer: {

@@ -1,6 +1,6 @@
 # WiFiDetect Privacy Policy
 
-Last updated: October 17, 2026
+Last updated: December 12, 2026
 
 WiFiDetect is made by Zeyan Lin. This policy covers WiFiDetect for iPhone and iPad and WiFiDetect for Mac.
 
@@ -23,6 +23,11 @@ WiFiDetect is made by Zeyan Lin. This policy covers WiFiDetect for iPhone and iP
 - **Router Flows (off by default).** When you turn it on, the Mac receives flow records your router sends to it on your local network. They are kept in memory and not stored.
 - **Settings** and the rules you create are saved in the app's preferences on the Mac.
 
+## On both iPhone, iPad and Mac
+
+- **Bluetooth devices.** The Bluetooth page lists Bluetooth Low Energy devices advertising nearby, with their names, makers and signal strength, and on a Mac also the classic Bluetooth devices connected to it. iOS and macOS ask for Bluetooth access first. Devices are kept in memory while the page is open and forgotten two minutes after they go quiet; nothing is stored or sent anywhere.
+- **Router 4G signal (off until you sign in).** If your Wi-Fi router has its own mobile (4G) connection and is a supported make, WiFiDetect can sign in to the router's web page on your local network, with the admin password you enter, and read the router's signal (RSRP, RSRQ, SINR), carrier, cell ID and traffic counters every 5 seconds. The password is kept in your device's keychain and is sent only to the router at the address you gave; Sign Out deletes it. Readings are kept in memory for an hour and not stored.
+
 ## Crash reports
 
 If you've chosen in your device's settings to share analytics with app developers, Apple may send the developer crash reports for WiFiDetect. Apple handles these under its own privacy policy; they contain no data WiFiDetect collected.
@@ -43,7 +48,7 @@ Questions about this policy or WiFiDetect: zeyanlin@outlook.com, or open an issu
 
 # WiFiDetect 隱私權政策
 
-最後更新：2026 年 10 月 17 日
+最後更新：2026 年 12 月 12 日
 
 WiFiDetect 由 Zeyan Lin 開發。本政策適用於 iPhone 與 iPad 版的 WiFiDetect，以及 Mac 版的 WiFiDetect。
 
@@ -65,6 +70,11 @@ WiFiDetect 由 Zeyan Lin 開發。本政策適用於 iPhone 與 iPad 版的 WiFi
 - **分享給 iPhone 與 iPad（預設關閉）**：開啟後，Mac 會在區域網路上提供它的訊號、雜訊、頻道與傳輸速率，同一網路上的任何人都看得到，但從不包含網路名稱。
 - **Router Flows（預設關閉）**：開啟後，Mac 接收路由器在區域網路上傳給它的 flow 紀錄，只存在記憶體裡，不會儲存。
 - **設定**與你建立的規則存在 Mac 上 app 的偏好設定裡。
+
+## iPhone、iPad 與 Mac 版共通
+
+- **藍牙裝置**：「藍牙」頁列出附近正在廣播的低功耗藍牙裝置，包括名稱、製造商與訊號強度；Mac 上也會列出已連線的傳統藍牙裝置。iOS 與 macOS 會先詢問藍牙權限。裝置只在頁面開著時存在記憶體裡，停止廣播兩分鐘後就忘掉，不會儲存或傳到任何地方。
+- **路由器的 4G 訊號（登入前不會啟用）**：如果你的 Wi-Fi 路由器本身有行動網路（4G）連線、而且是支援的廠牌，WiFiDetect 可以用你輸入的管理員密碼，在區域網路上登入路由器的網頁，每 5 秒讀取路由器的訊號（RSRP、RSRQ、SINR）、電信業者、基地台 ID 與流量計數。密碼存在你裝置的鑰匙圈裡，只會傳給你指定位址的那台路由器；按「登出」就會刪除。讀數在記憶體中保留一小時，不會儲存。
 
 ## 當機報告
 

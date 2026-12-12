@@ -784,6 +784,16 @@
         }
       }
     },
+    "Required" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "必填"
+          }
+        }
+      }
+    },
     "Round trip" : {
       "localizations" : {
         "zh-Hant" : {
@@ -836,6 +846,7 @@
       }
     },
     "Router web page password" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {

@@ -8,6 +8,7 @@
 #   make logs       # what the app and the helper logged in the last 10 minutes
 #   make release    # make dist, then a GitHub release of it
 #   make strings    # new interface strings into the catalogs; fails on untranslated ones
+#   make site       # the GitHub Pages site into build/site
 #
 # WiFiDetect.xcodeproj is generated from project.yml via xcodegen — it is not
 # hand-edited and not committed. Edit project.yml, then `make generate`.
@@ -24,7 +25,7 @@ XCB_FLAGS     := -project $(PROJECT) -scheme $(SCHEME) -configuration $(CONFIGUR
                  -derivedDataPath $(DERIVED) -destination 'platform=macOS' -allowProvisioningUpdates
 
 .DEFAULT_GOAL := help
-.PHONY: help generate geoip build test ios ipa strings dist release run logs check-reject clean
+.PHONY: help generate geoip build test ios ipa strings site dist release run logs check-reject clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -75,6 +76,9 @@ ipa: generate ## App Store build of the iPhone and iPad app: build/ipa/WiFiDetec
 # strings into the catalogs as it builds; xcodebuild leaves that to this.
 strings: build ios ## Merge new interface strings into the catalogs; fail on any without a translation
 	swift scripts/strings.swift
+
+site: ## The GitHub Pages site (site/ plus PRIVACY.md as privacy.html) into build/site
+	python3 scripts/site.py
 
 # The Developer ID build: the network extension and its entitlements come only with it,
 # since a development build can't carry them onto a Mac that isn't a registered device.

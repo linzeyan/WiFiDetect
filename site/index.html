@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WiFiDetect — 看懂 Wi-Fi、藍牙與路由器的 4G 訊號</title>
+  <meta name="description" content="Mac 與 iPhone、iPad 上的訊號工具：Wi-Fi 訊號與雜訊圖表、附近的藍牙裝置、路由器本身的 4G 訊號，Mac 版另有流量監看與 HTTP(S) 除錯。">
+  <link rel="icon" href="icon.png">
+  <style>
+    :root { color-scheme: light dark; --fg: #1c1c1e; --muted: #6e6e73; --bg: #fff; --card: #f2f2f7; --accent: #0a63d6;
+            --excellent: #248a3d; --good: #2f9e8f; --fair: #b78103; --poor: #d0601a; --bad: #c93434; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #f2f2f7; --muted: #a1a1a6; --bg: #000; --card: #1c1c1e; --accent: #5a9bff;
+            --excellent: #30d158; --good: #40c8b8; --fair: #ffd60a; --poor: #ff9f0a; --bad: #ff6961; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 17px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+    header { display: flex; gap: 20px; align-items: center; }
+    header img { width: 96px; height: 96px; border-radius: 22px; }
+    h1 { font-size: 34px; margin: 0; line-height: 1.2; }
+    .tag { color: var(--muted); margin: 4px 0 0; text-wrap: balance; }
+    h2 { font-size: 22px; margin: 40px 0 12px; }
+    h3 { font-size: 17px; margin: 20px 0 4px; }
+    p, li { text-wrap: pretty; }
+    ul { padding-left: 1.2em; margin: 4px 0; }
+    li { margin: 6px 0; }
+    .get { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .get a { display: inline-flex; flex-direction: column; min-height: 44px; padding: 10px 18px; border-radius: 12px; background: var(--card); color: var(--fg); text-decoration: none; transition: scale .15s ease-out; }
+    .get a:active { scale: .96; }
+    .get a b { color: var(--accent); }
+    .get a span { font-size: 14px; color: var(--muted); }
+    .scale { margin: 8px 0 4px; }
+    .bar { display: grid; grid-template-columns: 30fr 7fr 3fr 10fr 10fr; height: 14px; border-radius: 7px; overflow: hidden; }
+    .bar i:nth-child(1) { background: var(--excellent); } .bar i:nth-child(2) { background: var(--good); }
+    .bar i:nth-child(3) { background: var(--fair); } .bar i:nth-child(4) { background: var(--poor); } .bar i:nth-child(5) { background: var(--bad); }
+    .ticks { display: grid; grid-template-columns: 30fr 7fr 3fr 10fr 10fr; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .ticks span { border-left: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); padding-left: 4px; white-space: nowrap; overflow: hidden; }
+    .legend { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; }
+    .legend i:first-child { margin-left: 0; }
+    .shots { display: flex; gap: 16px; overflow-x: auto; padding: 8px 0; }
+    .shots img { width: 240px; border-radius: 24px; background: var(--card); flex: none; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px; }
+    @media (prefers-color-scheme: dark) { .shots img { outline-color: oklch(1 0 0 / .1); } }
+    .card { background: var(--card); border-radius: 16px; padding: 16px 20px; }
+    .card p { margin: 6px 0; }
+    a { color: var(--accent); }
+    footer { color: var(--muted); font-size: 14px; margin-top: 48px; }
+    @media (prefers-reduced-motion: reduce) { .get a { transition: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <div>
+      <h1>WiFiDetect</h1>
+      <p class="tag">網路慢，是 Wi-Fi、路由器，還是電信業者？把訊號畫出來就知道。</p>
+    </div>
+  </header>
+
+  <div class="get">
+    <a href="https://apps.apple.com/app/wifidetect/id6823874308"><b>App Store</b><span>iPhone 與 iPad，iOS 18 以上</span></a>
+    <a href="https://github.com/linzeyan/WiFiDetect/releases/latest"><b>下載 Mac 版</b><span>macOS 26 以上，免費</span></a>
+  </div>
+
+  <h2>Wi-Fi 訊號怎麼讀</h2>
+  <p>訊號強度以 dBm 表示，越接近 0 越強。WiFiDetect 依這把尺替每一筆讀數分級，並在圖上標出通話與串流開始受影響的地方：</p>
+  <div class="scale" role="img" aria-label="−60 dBm 以上極佳，−67 以上良好，−70 以上普通，−80 以上差，再弱為很差">
+    <div class="bar"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ticks"><span>−30</span><span>−60</span><span>−67</span><span>−70</span><span>−80</span></div>
+    <p class="legend"><i style="background:var(--excellent)"></i>極佳 <i style="background:var(--good)"></i>良好 <i style="background:var(--fair)"></i>普通 <i style="background:var(--poor)"></i>差 <i style="background:var(--bad)"></i>很差</p>
+  </div>
+
+  <h2>畫面</h2>
+  <div class="shots">
+    <img src="shots/iphone-mac.png" alt="iPhone 上即時顯示 Mac 的 Wi-Fi 訊號與雜訊圖表">
+    <img src="shots/iphone-phone.png" alt="這台裝置頁面：連線品質，以及到路由器與網際網路的往返時間">
+  </div>
+
+  <h2>功能</h2>
+  <h3>Mac 與 iPhone、iPad 都有</h3>
+  <ul>
+    <li><b>藍牙裝置</b>：附近每一個低功耗藍牙裝置的訊號強度、製造商與最近一分鐘的變化；Mac 上也看得到已連線的傳統藍牙裝置。</li>
+    <li><b>路由器的 4G 訊號</b>：Wi-Fi 路由器本身用 4G 上網時，登入路由器讀出它收到的 RSRP、SINR、RSRQ，告訴你是訊號太弱還是干擾太多、該把路由器往哪裡放。這是路由器的 4G，不是你手機的。目前支援 Alcatel／TCL LINKHUB，Huawei HiLink 與 ZTE 為試用支援。</li>
+  </ul>
+  <h3>Mac 版</h3>
+  <ul>
+    <li>Wi-Fi 訊號、雜訊、訊雜比與傳輸速率，最近 1 分鐘到 7 天的圖表；附近的 Wi-Fi 網路與頻道。</li>
+    <li>流量監看：哪個 app 連到哪裡、用了多少。</li>
+    <li>HTTP(S) 除錯：檢視請求、Map Local、Map Remote、Breakpoint。</li>
+    <li>可以把 Wi-Fi 讀數分享給同一個網路上的 iPhone、iPad。</li>
+  </ul>
+  <h3>iPhone 與 iPad 版</h3>
+  <ul>
+    <li>在手上即時看 Mac 量到的 Wi-Fi 訊號，邊移動路由器邊看。</li>
+    <li>這台裝置的連線品質（iOS 26 以上），以及每秒量測到路由器與網際網路的往返時間、抖動與遺失率。</li>
+    <li>iOS 不讓 app 讀取 Wi-Fi 訊號強度，所以 WiFiDetect 不會替 iPhone 編出一個數字；Wi-Fi 訊號讀數都來自 Mac。</li>
+  </ul>
+
+  <h2 id="support">支援</h2>
+  <div class="card">
+    <p>有問題或建議，請到 <a href="https://github.com/linzeyan/WiFiDetect/issues">GitHub Issues</a> 回報，或寄信到 <a href="mailto:zeyanlin@outlook.com">zeyanlin@outlook.com</a>。</p>
+    <p>沒有帳號、分析或廣告，量到的資料不會離開你的裝置與你的網路。</p>
+  </div>
+
+  <footer>
+    <a href="privacy.html">隱私權政策 Privacy Policy</a> · <a href="https://github.com/linzeyan/WiFiDetect">原始碼</a> · © 2026 Zeyan Lin
+  </footer>
+</main>
+</body>
+</html>
