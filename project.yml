@@ -11,7 +11,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     # Developer ID distribution (docs/README.md D1, D5). Day to day the build is
     # signed "Apple Development"; both certificates belong to this team, and the
     # XPC code-signing requirements (Shared/HelperProtocol.swift) only pin the team,
