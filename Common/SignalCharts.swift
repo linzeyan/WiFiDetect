@@ -181,6 +181,19 @@ struct SignalHeader: View {
     }
 }
 
+/// A long window's chart moves less than a pixel in 10 seconds (24 hours) or a minute
+/// (7 days), so it isn't drawn again for every reading in between.
+extension SignalCharts: Equatable {
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        guard let bucket = a.window.bucket, a.window == b.window, a.thresholds == b.thresholds else { return false }
+        func drawn(_ charts: Self) -> [Double] {
+            let buckets = charts.history.summaries.first { $0.window == charts.window.rawValue }?.buckets ?? []
+            return [(charts.end.timeIntervalSinceReferenceDate / (bucket / 18)).rounded(.down), Double(buckets.count), buckets.first?.key ?? 0]
+        }
+        return drawn(a) == drawn(b)
+    }
+}
+
 /// Signal and noise over time, and SNR on a time axis shared with it.
 struct SignalCharts: View {
     let history: SampleHistory

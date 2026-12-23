@@ -79,7 +79,7 @@ struct MacView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                SignalCharts(history: mac.history, end: mac.history.samples.last?.date ?? .now, window: window, thresholds: thresholds)
+                SignalCharts(history: mac.history, end: mac.history.samples.last?.date ?? .now, window: window, thresholds: thresholds).equatable()
                 if let channel = mac.link?.channel {
                     LabeledContent("Channel", value: channel)
                 }

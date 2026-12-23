@@ -162,7 +162,18 @@ final class WiFiMonitor {
         let end = latest?.date ?? .now
         let samples = await store.readings(from: end.addingTimeInterval(-window), through: end)
         try await Task.detached(priority: .userInitiated) {
-            try samples.csv().write(to: url, atomically: true, encoding: .utf8)
+            // In parts: a week's text at once left the app 400 MB larger.
+            // On the volume it's going to, so putting it in place is a rename.
+            let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let whole = folder.appending(path: url.lastPathComponent)
+            try Data().write(to: whole)
+            let file = try FileHandle(forWritingTo: whole)
+            defer { try? file.close() }
+            for start in stride(from: 0, to: max(samples.count, 1), by: 20_000) {
+                try file.write(contentsOf: Data(samples.dropFirst(start).prefix(20_000).csv(header: start == 0).utf8))
+            }
+            _ = try FileManager.default.replaceItemAt(url, withItemAt: whole)
         }.value
     }
 

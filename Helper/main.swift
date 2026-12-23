@@ -139,8 +139,6 @@ final class Capture: @unchecked Sendable {
         pcap_stats(handle, &stats)
         // A recording stays readable while it grows.
         if let dumper { pcap_dump_flush(dumper) }
-        let encoder = PropertyListEncoder()
-        encoder.outputFormat = .binary
         // In parts: at 1 GB/s a quarter second is ~170,000 packets, and encoding them
         // at once peaked at 229 MB, its freed blocks then kept dirty in malloc's cache,
         // more after each burst (spikes, Phase 4 third batch). Parts sent sooner instead,
@@ -151,7 +149,7 @@ final class Capture: @unchecked Sendable {
             let end = min(start + Self.packetsPerMessage, pending.count)
             // ps_drop is a running total, so every part can carry it.
             let batch = CaptureBatch(capture: id, packets: Array(pending[start ..< end]), dropped: Int(stats.ps_drop), error: end == pending.count ? error : nil)
-            if let data = try? encoder.encode(batch) { send(data) }
+            send(batch.encoded())
             start = end
         } while start < pending.count
         // Not keeping its capacity: after a burst that's tens of MB held for nothing.

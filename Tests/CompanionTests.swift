@@ -32,6 +32,15 @@ struct CompanionServerTests {
         phyMode: .mode11ax, security: .wpa3Personal
     )
 
+    /// Sharing turned on in this Mac's own settings would have each server here advertise
+    /// too, which ends the loopback listener the test is on. In memory only.
+    init() {
+        let defaults = UserDefaults.standard, domain = UserDefaults.argumentDomain
+        let arguments = defaults.volatileDomain(forName: domain)
+        defaults.removeVolatileDomain(forName: domain)
+        defaults.setVolatileDomain(arguments.merging([SettingsKey.shareWithPhone: false]) { $1 }, forName: domain)
+    }
+
     /// A phone that connects mid-session sees the history so far, not an empty chart,
     /// then keeps up sample by sample.
     @Test(.timeLimit(.minutes(1)))

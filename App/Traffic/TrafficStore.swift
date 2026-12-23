@@ -8,7 +8,7 @@ final class TrafficSink: NSObject, HelperClientProtocol, Sendable {
     let state = Mutex(FlowAggregator())
 
     func didCapture(_ batch: Data) {
-        guard let batch = try? PropertyListDecoder().decode(CaptureBatch.self, from: batch) else { return }
+        guard let batch = CaptureBatch(encoded: batch) else { return }
         state.withLock { $0.ingest(batch) }
     }
 }
@@ -127,11 +127,13 @@ final class TrafficStore {
     private(set) var topTotals = TopTotals()
     /// Shown instead of live capture while set.
     private(set) var file: OpenFile?
-    /// The connections a file keeps (`FlowAggregator.prune(keepingLatest:)`), as many as
-    /// the proxy's flow list. The Connections page states it in words.
-    nonisolated static let fileFlowLimit = 10_000
+    /// The connections kept (`FlowAggregator.prune(keepingLatest:)`), as many as the
+    /// proxy's flow list. The Connections page states it in words.
+    nonisolated static let flowLimit = 10_000
 
     @ObservationIgnored private var reader: CaptureFileReader?
+    /// Ahead of `topTotals` between snapshots, while a file overflows the table.
+    @ObservationIgnored private var retired = TopTotals()
     @ObservationIgnored private var captureID = 0
     @ObservationIgnored private var version = -1
     @ObservationIgnored private var visited = false
@@ -139,6 +141,7 @@ final class TrafficStore {
     @ObservationIgnored private var isAttributing = false
     @ObservationIgnored private var attribution = FlowAttribution()
     @ObservationIgnored private var geoCache: [IPAddress: GeoInfo] = [:]
+    @ObservationIgnored private let resolved = Resolved()
     // getnameinfo blocks, for seconds when a resolver times out; a few at a time keeps
     // a burst of new hosts from tying up a thread each.
     @ObservationIgnored private let resolver: OperationQueue = {
@@ -255,10 +258,15 @@ final class TrafficStore {
         Thread {
             let failure: String?
             do throws(CaptureFileError) {
-                try reader.read(url, flowLimit: Self.fileFlowLimit) { fraction in
+                try reader.read(url, flowLimit: Self.flowLimit) { fraction in
                     Task { @MainActor in
                         // Not after the end: the file's read by then.
                         if reader === self.reader, self.file?.progress != nil { self.file?.progress = fraction }
+                    }
+                } evicted: { flows in
+                    // Waits, so the reader can't run ahead of what's still to be tallied.
+                    DispatchQueue.main.sync {
+                        MainActor.assumeIsolated { self.retire(flows, from: reader) }
                     }
                 }
                 failure = nil
@@ -284,6 +292,12 @@ final class TrafficStore {
         }
     }
 
+    /// Without redrawing: the next snapshot does.
+    private func retire(_ flows: [Flow], from reader: CaptureFileReader) {
+        guard reader === self.reader else { return }
+        retired.retire(flows) { name(of: $0, by: $1) }
+    }
+
     private func finished(_ reader: CaptureFileReader, error: String?) {
         // A file replaced, or left for live, while it was being read.
         guard reader === self.reader else { return }
@@ -301,6 +315,7 @@ final class TrafficStore {
         dnsNames = [:]
         programs = [:]
         topTotals = TopTotals()
+        retired = TopTotals()
         version = -1
     }
 
@@ -324,7 +339,19 @@ final class TrafficStore {
         }
     }
 
+    /// Names wait here for the next snapshot: each on its own redrew the page.
+    private final class Resolved: Sendable {
+        let names = Mutex<[IPAddress: String]>([:])
+    }
+
     private func snapshot() {
+        let names = resolved.names.withLock { names in
+            defer { names = [:] }
+            return names
+        }
+        if !names.isEmpty {
+            reverseNames.merge(names) { $1 }
+        }
         let reading = reader
         // A file's own packets tell which machine it was captured on (CaptureFileReader).
         let addresses = reading == nil ? localAddresses() : nil
@@ -336,9 +363,8 @@ final class TrafficStore {
             guard state.version != version else { return nil }
             // A file's clock stopped when it was written: by today's, all its history is
             // over an hour old, so it keeps all of it.
-            let evicted = reading == nil
-                ? state.prune(before: now - Int(TimeWindow.oneHour.rawValue), now: .now)
-                : state.prune(keepingLatest: Self.fileFlowLimit)
+            let idle = reading == nil ? state.prune(before: now - Int(TimeWindow.oneHour.rawValue), now: .now) : []
+            let evicted = idle + state.prune(keepingLatest: Self.flowLimit)
             return (state, evicted)
         }
         if reading == nil {
@@ -348,9 +374,8 @@ final class TrafficStore {
         let (copy, evicted) = pruned
         version = copy.version
         // Named now, while `programs` still has their owners.
-        if !evicted.isEmpty {
-            topTotals.retire(evicted) { name(of: $0, by: $1) }
-        }
+        retired.retire(evicted) { name(of: $0, by: $1) }
+        topTotals = retired
         flows = Array(copy.flows.values)
         // An evicted flow's owner goes too: kept, it would grow without bound, and if
         // the same ports came back under another process they'd show the old one.
@@ -466,9 +491,9 @@ final class TrafficStore {
             // devices on this network announce their names over mDNS anyway.
             guard flow.serverName == nil, dnsNames[address] == nil, address.scope == .internet,
                   lookedUp.insert(address).inserted else { continue }
-            resolver.addOperation {
+            resolver.addOperation { [resolved] in
                 guard let name = address.reverseName() else { return }
-                Task { @MainActor in self.reverseNames[address] = name }
+                resolved.names.withLock { $0[address] = name }
             }
         }
     }

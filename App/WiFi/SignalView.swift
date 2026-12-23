@@ -18,7 +18,7 @@ struct SignalView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            SignalCharts(history: monitor.history, end: monitor.latest?.date ?? .now, window: window, thresholds: thresholds)
+            SignalCharts(history: monitor.history, end: monitor.latest?.date ?? .now, window: window, thresholds: thresholds).equatable()
         }
         .padding(20)
         .navigationTitle("Signal")

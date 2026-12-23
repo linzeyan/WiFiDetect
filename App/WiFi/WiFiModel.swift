@@ -112,17 +112,23 @@ extension CWSecurity {
     }
 }
 
-extension [WiFiSample] {
+extension Sequence<WiFiSample> {
     /// Every reading, in order, for Numbers or a report: the charts plot averages,
     /// which aren't readings. A missing reading is an empty cell, not 0, which a
     /// spreadsheet would average in as the strongest signal possible.
-    func csv(timeZone: TimeZone = .current) -> String {
+    func csv(timeZone: TimeZone = .current, header: Bool = true) -> String {
         // The wall-clock time the user remembers, with the offset that keeps it
         // unambiguous; milliseconds because samples come up to 4 a second.
         let time = Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .colon)
-        let rows = map { sample in
-            ([sample.date.formatted(time)] + [sample.rssi, sample.noise, sample.snr].map { $0.map(String.init) ?? "" }).joined(separator: ",")
+        var text = header ? "time,rssi_dbm,noise_dbm,snr_db\n" : ""
+        for sample in self {
+            text += sample.date.formatted(time)
+            for value in [sample.rssi, sample.noise, sample.snr] {
+                text += ","
+                if let value { text += String(value) }
+            }
+            text += "\n"
         }
-        return (["time,rssi_dbm,noise_dbm,snr_db"] + rows).joined(separator: "\n") + "\n"
+        return text
     }
 }

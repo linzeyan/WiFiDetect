@@ -274,11 +274,11 @@ final class ProxyStore {
     private func snapshot() {
         guard let server else { return }
         let current = server.log.state.withLock { state in
-            state.version == version ? nil : (state.flows, state.version)
+            state.version == version ? nil : (state.flows, state.oldestID ..< state.nextID, state.version)
         }
-        guard let (copy, latest) = current else { return }
+        guard let (copy, ids, latest) = current else { return }
         version = latest
-        flows = copy.values.sorted { $0.id < $1.id }
+        flows = ids.compactMap { copy[$0] }
         // A held request keeps an app waiting, so it's worth a bounce of the Dock icon
         // while WiFiDetect is in the background.
         let paused = flows.count { $0.paused != nil }

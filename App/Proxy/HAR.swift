@@ -113,6 +113,7 @@ struct HAR: Encodable {
                 flow.scriptNotes.isEmpty ? nil : flow.scriptNotes.joined(separator: " "),
                 flow.request.truncated ? "Request body cut at 10 MB." : nil,
                 flow.response.truncated ? "Response body cut at 10 MB." : nil,
+                flow.request.isDropped || flow.response.isDropped ? "Bodies weren't kept, to save memory." : nil,
                 flow.droppedMessages > 0 ? "The oldest \(flow.droppedMessages) WebSocket messages weren't kept." : nil,
                 flow.messages.contains { $0.size > $0.payload.count } ? "WebSocket messages cut at 64 KB." : nil,
             ]
@@ -197,8 +198,8 @@ struct HAR: Encodable {
         init(_ message: HTTPMessage) {
             let decoded = message.decodedBody
             let body = decoded ?? message.body
-            size = body.count
-            compression = decoded.map { message.body.count - $0.count }.flatMap { $0 == 0 ? nil : $0 }
+            size = message.isDropped ? message.size : body.count
+            compression = message.isDropped ? nil : decoded.map { message.body.count - $0.count }.flatMap { $0 == 0 ? nil : $0 }
             mimeType = message.mimeType
             if body.isEmpty {
                 text = nil

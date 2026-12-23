@@ -4,9 +4,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// One row of the requests table, with the sortable values worked out once.
-struct RequestRow: Identifiable {
+struct RequestRow: PlacedRow {
+    var id = 0
+    /// Without its bodies and messages: a table holds on to rows it has replaced.
     let flow: ProxyFlow
-    var id: Int { flow.id }
     /// Path and query; empty for a tunnel, which has none to show.
     let path: String
     /// The app the network extension captured it from; empty for the rest.
@@ -17,7 +18,9 @@ struct RequestRow: Identifiable {
     let duration: Double
 
     init(_ flow: ProxyFlow) {
-        self.flow = flow
+        var bare = flow
+        bare.drop()
+        self.flow = bare
         let origin = flow.url.firstRange(of: "://").flatMap { flow.url[$0.upperBound...].firstIndex(of: "/") }
         path = flow.kind == .tunnel ? "" : origin.map { String(flow.url[$0...]) } ?? flow.url
         app = flow.app.map { URL(filePath: $0).deletingPathExtension().lastPathComponent } ?? ""
@@ -66,11 +69,11 @@ struct RequestsView: View {
 
     private var content: some View {
         let all = proxy.flows.map(RequestRow.init)
-        let rows = all.filter(matches).sorted(using: sortOrder)
+        let rows = all.filter(matches).placed(by: sortOrder)
         return VStack(spacing: 0) {
             ProxyBar().padding(12)
             Divider()
-            Table(rows, selection: $selection, sortOrder: $sortOrder) {
+            Table(rows, selection: $selection.place(in: rows, by: \.flow.id), sortOrder: $sortOrder) {
                 TableColumn("Time", value: \.flow.started) { (row: RequestRow) in Text(row.flow.started, format: .dateTime.hour().minute().second()) }
                     .width(min: 85, ideal: 95)
                 TableColumn("Method", value: \.flow.method).width(min: 55, ideal: 70)
@@ -387,10 +390,13 @@ struct ProxyToolbar: ToolbarContent {
         let stamp = Date.ISO8601FormatStyle(timeSeparator: .omitted, timeZone: .current).year().month().day().time(includingFractionalSeconds: false)
         panel.nameFieldStringValue = "WiFiDetect \(Date.now.formatted(stamp)).har"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try HAR(proxy.flows).encoded().write(to: url, options: .atomic)
-        } catch {
-            NSAlert(error: error).runModal()
+        let flows = proxy.flows
+        Task {
+            do {
+                try await Task.detached { try HAR(flows).encoded().write(to: url, options: .atomic) }.value
+            } catch {
+                NSAlert(error: error).runModal()
+            }
         }
     }
 }
@@ -766,24 +772,33 @@ private struct BreakpointEditor: View {
     let flow: ProxyFlow
     let phase: BreakpointPhase
     @Environment(ProxyStore.self) private var proxy
-    @State private var method: String
-    @State private var path: String
-    @State private var status: String
-    @State private var headers: String
-    @State private var text: String
-    /// The body as text, decoded; nil when it isn't text, which then goes on as it came.
-    private let original: String?
+    @StateObject private var draft: Draft
+
+    final class Draft: ObservableObject {
+        @Published var method: String
+        @Published var path: String
+        @Published var status: String
+        @Published var headers: String
+        @Published var text: String
+        /// The body as text, decoded; nil when it isn't text, which then goes on as it came.
+        let original: String?
+
+        init(flow: ProxyFlow, phase: BreakpointPhase) {
+            let message = phase == .request ? flow.request : flow.response
+            let original = message.decodedBody.flatMap { String(data: $0, encoding: .utf8) }
+            self.original = original
+            method = flow.method
+            path = RequestRow(flow).path
+            status = flow.status.map(String.init) ?? ""
+            headers = message.headers.map { "\($0.name): \($0.value)" }.joined(separator: "\n")
+            text = original ?? ""
+        }
+    }
 
     init(flow: ProxyFlow, phase: BreakpointPhase) {
         self.flow = flow
         self.phase = phase
-        let message = phase == .request ? flow.request : flow.response
-        original = message.decodedBody.flatMap { String(data: $0, encoding: .utf8) }
-        _method = State(initialValue: flow.method)
-        _path = State(initialValue: RequestRow(flow).path)
-        _status = State(initialValue: flow.status.map(String.init) ?? "")
-        _headers = State(initialValue: message.headers.map { "\($0.name): \($0.value)" }.joined(separator: "\n"))
-        _text = State(initialValue: original ?? "")
+        _draft = StateObject(wrappedValue: Draft(flow: flow, phase: phase))
     }
 
     var body: some View {
@@ -797,20 +812,20 @@ private struct BreakpointEditor: View {
             .font(.headline)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 6) {
                 if phase == .request {
-                    field("Method", $method)
-                    field("Path", $path)
+                    field("Method", $draft.method)
+                    field("Path", $draft.path)
                 } else {
-                    field("Status", $status)
+                    field("Status", $draft.status)
                 }
             }
             Text("Headers, one per line").font(.caption).foregroundStyle(.secondary)
-            editor($headers, height: 120)
+            editor($draft.headers, height: 120)
             Text("Body").font(.caption).foregroundStyle(.secondary)
-            if original == nil {
+            if draft.original == nil {
                 let size = phase == .request ? flow.request.size : flow.response.size
                 Text(size == 0 ? "No body." : "\(bytes(size)) that aren't text; they go on as they came.").foregroundStyle(.secondary)
             } else {
-                editor($text, height: 200)
+                editor($draft.text, height: 200)
                 if (phase == .request ? flow.request : flow.response).header("content-encoding") != nil {
                     Text("Shown decoded. Edited, it goes on unencoded.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -827,7 +842,10 @@ private struct BreakpointEditor: View {
                     .help("Answer the app with a 502 instead.")
                 Spacer()
                 Button("Continue") {
-                    if case .success(let message) = edit { proxy.resume(flow.id, .proceed(message)) }
+                    guard case .success(var message) = edit else { return }
+                    // Untouched, the body goes on as it came, encoding and all.
+                    if let original = draft.original, draft.text != original { message.body = Data(draft.text.utf8) }
+                    proxy.resume(flow.id, .proceed(message))
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled((try? edit.get()) == nil)
@@ -848,24 +866,22 @@ private struct BreakpointEditor: View {
             .border(.separator)
     }
 
-    /// The message to send on, or what's wrong with it.
+    /// The message to send on, all but its body, or what's wrong with it.
     private var edit: Result<EditedMessage, ProxyFailure> {
         var message = EditedMessage()
         if phase == .request {
-            guard !method.isEmpty, !method.contains(where: \.isWhitespace) else { return .failure(ProxyFailure(String(localized: "The method can't be empty or have spaces."))) }
-            guard path.hasPrefix("/"), !path.contains(where: \.isWhitespace) else { return .failure(ProxyFailure(String(localized: "The path starts with / and has no spaces."))) }
-            message.method = method
-            message.path = path
+            guard !draft.method.isEmpty, !draft.method.contains(where: \.isWhitespace) else { return .failure(ProxyFailure(String(localized: "The method can't be empty or have spaces."))) }
+            guard draft.path.hasPrefix("/"), !draft.path.contains(where: \.isWhitespace) else { return .failure(ProxyFailure(String(localized: "The path starts with / and has no spaces."))) }
+            message.method = draft.method
+            message.path = draft.path
         } else {
-            guard let code = Int(status), (100 ... 599).contains(code) else { return .failure(ProxyFailure(String(localized: "The status is a number from 100 to 599."))) }
+            guard let code = Int(draft.status), (100 ... 599).contains(code) else { return .failure(ProxyFailure(String(localized: "The status is a number from 100 to 599."))) }
             message.status = code
         }
-        guard let headers = EditedMessage.headers(from: headers) else {
+        guard let headers = EditedMessage.headers(from: draft.headers) else {
             return .failure(ProxyFailure(String(localized: "Each header line is a name, a colon, then the value.")))
         }
         message.headers = headers
-        // Untouched, the body goes on as it came, encoding and all.
-        message.body = original != nil && text != original ? Data(text.utf8) : nil
         return .success(message)
     }
 }
@@ -878,6 +894,7 @@ private struct CodeEditor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
         let view = scroll.documentView as! NSTextView
+        view.layoutManager?.allowsNonContiguousLayout = true
         view.isRichText = false
         view.allowsUndo = true
         view.isAutomaticQuoteSubstitutionEnabled = false
@@ -886,26 +903,67 @@ private struct CodeEditor: NSViewRepresentable {
         view.isAutomaticSpellingCorrectionEnabled = false
         view.font = .monospacedSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular)
         view.string = text
+        context.coordinator.shown = text
         view.delegate = context.coordinator
         return scroll
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        let view = scroll.documentView as! NSTextView
-        if view.string != text {
-            view.string = text
-        }
+        guard context.coordinator.shown != text else { return }
+        context.coordinator.shown = text
+        (scroll.documentView as! NSTextView).string = text
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         let text: Binding<String>
+        var shown = ""
         init(text: Binding<String>) { self.text = text }
 
         func textDidChange(_ notification: Notification) {
-            text.wrappedValue = (notification.object as! NSTextView).string
+            shown = (notification.object as! NSTextView).string
+            text.wrappedValue = shown
         }
+    }
+}
+
+/// Selectable text of any length, as tall as it needs.
+private struct LongText: NSViewRepresentable {
+    let text: String
+
+    func makeNSView(context: Context) -> NSTextView {
+        let view = NSTextView(usingTextLayoutManager: false)
+        view.isEditable = false
+        view.isRichText = false
+        view.drawsBackground = false
+        view.isVerticallyResizable = false
+        view.textContainerInset = .zero
+        view.textContainer!.lineFragmentPadding = 0
+        view.font = .monospacedSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular)
+        view.textColor = .labelColor
+        return view
+    }
+
+    func updateNSView(_ view: NSTextView, context: Context) {
+        guard context.coordinator.shown != text else { return }
+        context.coordinator.shown = text
+        view.string = text
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView view: NSTextView, context: Context) -> CGSize? {
+        guard let width = proposal.width, width > 0, width.isFinite, let container = view.textContainer, let layout = view.layoutManager else { return nil }
+        if container.size.width != width {
+            container.size = CGSize(width: width, height: .greatestFiniteMagnitude)
+        }
+        layout.ensureLayout(for: container)
+        return CGSize(width: width, height: ceil(layout.usedRect(for: container).height))
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var shown = ""
     }
 }
 
@@ -924,11 +982,23 @@ private struct MessageView: View {
         }
     }
 
-    /// SwiftUI text layout slows to a crawl past this much; the HAR export has the rest.
-    private static let shownLimit = 256 << 10
+    private struct Source: Equatable {
+        let body: Data
+        let encoding: String?
+        let format: Format
+    }
+
+    private struct Rendered {
+        let text: String
+        let isDecoded: Bool
+    }
+
+    /// The HAR export has the rest.
+    private nonisolated static let shownLimit = 256 << 10
 
     let message: HTTPMessage
     @State private var format = Format.text
+    @State private var rendered: Rendered?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -946,9 +1016,10 @@ private struct MessageView: View {
                 .font(.callout.monospaced())
             }
             Divider()
-            let body = message.decodedBody
             if message.size == 0 {
                 Text("No body.").foregroundStyle(.secondary)
+            } else if message.isDropped {
+                Text("\(bytes(message.size)), no longer kept. Only the newest 512 MB of bodies stay in memory.").foregroundStyle(.secondary)
             } else {
                 Picker("Format", selection: $format) {
                     ForEach(Format.allCases) { Text($0.label).tag($0) }
@@ -959,20 +1030,26 @@ private struct MessageView: View {
                 if message.truncated {
                     Text("Only the first 10 MB of \(bytes(message.size)) were kept.").font(.caption).foregroundStyle(.secondary)
                 }
-                if body == nil {
+                if rendered?.isDecoded == false {
                     Text("Couldn't undo the \(message.header("content-encoding") ?? "") encoding; showing the bytes as sent.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text(rendered(body ?? message.body))
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
+                LongText(text: rendered?.text ?? "")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .task(id: Source(body: message.body, encoding: message.header("content-encoding"), format: format)) {
+            let rendering = Task.detached(priority: .userInitiated) { [message, format] in
+                let body = message.decodedBody
+                return Rendered(text: Self.text(body ?? message.body, as: format), isDecoded: body != nil)
+            }
+            let result = await rendering.value
+            if !Task.isCancelled { rendered = result }
+        }
     }
 
-    private func rendered(_ data: Data) -> String {
-        let shown = data.prefix(Self.shownLimit)
+    private nonisolated static func text(_ data: Data, as format: Format) -> String {
+        let shown = data.prefix(shownLimit)
         let note = data.count > shown.count ? "\n" + String(localized: "… \(bytes(data.count - shown.count)) more") : ""
         switch format {
         case .text:
@@ -982,7 +1059,7 @@ private struct MessageView: View {
                   let pretty = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .withoutEscapingSlashes, .fragmentsAllowed]) else {
                 return String(localized: "Not valid JSON.")
             }
-            let prettyShown = pretty.prefix(Self.shownLimit)
+            let prettyShown = pretty.prefix(shownLimit)
             return String(decoding: prettyShown, as: UTF8.self) + (pretty.count > prettyShown.count ? "\n…" : "")
         case .hex:
             let bytes = [UInt8](shown.prefix(16 << 10))

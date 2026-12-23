@@ -257,6 +257,40 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.zeyanlin.wifidetect.companion
         TARGETED_DEVICE_FAMILY: "1,2"
 
+  # Load on every feature with a stand-in for the root helper; docs/perf.md. Built only
+  # by docs/scripts/stress.sh.
+  WiFiDetectStress:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - WiFiDetectApp.swift
+          - HelperClient.swift
+          - "*.plist"
+          - "*.entitlements"
+          - InfoPlist.xcstrings
+      - path: Shared
+      - path: Common
+      - path: Stress
+    dependencies:
+      - package: swift-nio
+        products: [NIOCore, NIOPosix, NIOHTTP1, NIOTLS]
+      - package: swift-nio-ssl
+        products: [NIOSSL]
+      - package: swift-nio-http2
+        products: [NIOHTTP2]
+      - package: swift-certificates
+        products: [X509]
+      - sdk: libpcap.tbd
+      - sdk: libbsm.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zeyanlin.wifidetect.stress
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Stress
+        SWIFT_OBJC_BRIDGING_HEADER: App/WiFiDetect-Bridging-Header.h
+
   WiFiDetectTests:
     type: bundle.unit-test
     platform: macOS
@@ -290,6 +324,12 @@ schemes:
         WiFiDetectCompanion: all
     run:
       config: Debug
+  WiFiDetectStress:
+    build:
+      targets:
+        WiFiDetectStress: all
+    run:
+      config: Release
   # `make dist` only.
   WiFiDetectDist:
     build:

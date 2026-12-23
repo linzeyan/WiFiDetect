@@ -63,6 +63,6 @@ struct SocketOwner: Codable, Equatable, Sendable {
 
 /// Exported by the app, called by the helper.
 @objc protocol HelperClientProtocol {
-    /// A `CaptureBatch`, property-list encoded.
+    /// `CaptureBatch.encoded()`.
     func didCapture(_ batch: Data)
 }

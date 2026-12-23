@@ -123,6 +123,32 @@ struct PacketParserTests {
     }
 }
 
+struct CaptureBatchTests {
+    private let batch = CaptureBatch(capture: 7, packets: [
+        PacketSummary(time: 1_798_000_000.25, length: 1514, proto: 6, source: mac, destination: server, sourcePort: 52000, destinationPort: 443, tcpFlags: 2, clientHello: Data([0x16, 3, 1])),
+        PacketSummary(time: 2, length: 90, proto: 17, source: IPAddress("2001:db8::10"), destination: mac, sourcePort: 53, destinationPort: 5353, dns: Data([1, 2]), quicInitial: Data()),
+        PacketSummary(time: 3, length: 60),
+    ], dropped: 12, error: "介面不見了")
+
+    /// What the root helper captured is what the pages show: a field lost on the way
+    /// would be a wrong address or a connection without its name, with nothing to say so.
+    @Test func arrivesAsItWasSent() {
+        #expect(CaptureBatch(encoded: batch.encoded()) == batch)
+        let empty = CaptureBatch(capture: 1, packets: [], dropped: 0)
+        #expect(CaptureBatch(encoded: empty.encoded()) == empty)
+    }
+
+    /// Bytes that aren't a whole batch are dropped, never read past their end.
+    @Test func anythingButAWholeBatchIsRefused() {
+        let data = batch.encoded()
+        for length in 0 ..< data.count {
+            #expect(CaptureBatch(encoded: data.prefix(length)) == nil)
+        }
+        #expect(CaptureBatch(encoded: data + [0]) == nil)
+        #expect(CaptureBatch(encoded: Data(repeating: 0xff, count: 200)) == nil)
+    }
+}
+
 // MARK: Aggregator
 
 struct FlowAggregatorTests {
@@ -438,6 +464,23 @@ struct CaptureFileTests {
             failure = error
         }
         return (reader.sink.state.withLock { $0 }, failure)
+    }
+
+    /// A scan's file has more connections than the table keeps. The ones let go while it's
+    /// read still count in the Overview's top lists, so none may vanish on the way.
+    @Test func connectionsPastTheLimitAreHandedOver() throws {
+        let frames = (0 ..< 9000).map { n in
+            (time: 1_000_000 + Double(n) / 1000, frame: ethernet(0x0800, ipv4(6, bytes(mac), bytes(IPAddress.v4(0xC633_6400 + UInt32(n))), tcp(52000, 443))))
+        }
+        let url = try temporaryFile(pcap(frames), "pcap")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let reader = CaptureFileReader()
+        var evicted: [Flow] = []
+        try reader.read(url, flowLimit: 100) { _ in } evicted: { evicted += $0 }
+        let kept = reader.sink.state.withLock { $0 }
+        #expect(kept.flows.count < 9000 && !evicted.isEmpty)
+        #expect(Set(evicted.map(\.key)).union(kept.flows.keys).count == 9000)
+        #expect((evicted + kept.flows.values).reduce(0) { $0 + $1.counts.packetsOut } == kept.totals.packetsOut)
     }
 
     /// A file shows when its packets happened and which way they went for the machine

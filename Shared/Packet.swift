@@ -52,7 +52,7 @@ extension IPAddress: CustomStringConvertible {
 /// One captured frame, reduced to what traffic monitoring needs. The helper parses
 /// only fixed-layout L2–L4 headers; DNS payloads are passed through for the app to
 /// parse, so the variable-length, pointer-chasing parsing never runs as root.
-struct PacketSummary: Codable, Equatable, Sendable {
+struct PacketSummary: Equatable, Sendable {
     /// Seconds since 1970, from the capture timestamp.
     var time: Double
     /// Bytes on the wire, not the captured (snapped) length.
@@ -77,7 +77,7 @@ struct PacketSummary: Codable, Equatable, Sendable {
 }
 
 /// A batch sent from the helper to the app, with the capture's running statistics.
-struct CaptureBatch: Codable, Sendable {
+struct CaptureBatch: Equatable, Sendable {
     /// The id the app gave `startCapture`, so it can tell which capture (and so
     /// which PCAP file) a batch belongs to without relying on reply ordering.
     var capture: Int
@@ -88,6 +88,129 @@ struct CaptureBatch: Codable, Sendable {
     /// Set on the last batch of a capture that ended on its own, e.g. its interface
     /// went away.
     var error: String?
+}
+
+/// Fixed fields in host order, as the helper and the app are one build on one machine.
+extension CaptureBatch {
+    func encoded() -> Data {
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(64 + packets.count * 48)
+        func put(_ value: some BitwiseCopyable) {
+            withUnsafeBytes(of: value) { bytes.append(contentsOf: $0) }
+        }
+        func put(_ data: Data?) {
+            guard let data else { return }
+            put(UInt32(data.count))
+            bytes.append(contentsOf: data)
+        }
+        func put(_ address: IPAddress?) {
+            switch address {
+            case .v4(let value): put(value)
+            case .v6(let high, let low): put(high); put(low)
+            case nil: break
+            }
+        }
+        put(Int64(capture))
+        put(Int64(dropped))
+        put(UInt32(packets.count))
+        put(UInt8(error == nil ? 0 : 1))
+        put(error.map { Data($0.utf8) })
+        for packet in packets {
+            put(packet.time)
+            put(Int64(packet.length))
+            put(packet.sourcePort)
+            put(packet.destinationPort)
+            put(packet.proto)
+            put(packet.tcpFlags)
+            put(Contents(packet).rawValue)
+            put(packet.source)
+            put(packet.destination)
+            put(packet.dns)
+            put(packet.clientHello)
+            put(packet.quicInitial)
+        }
+        return Data(bytes)
+    }
+
+    /// Nil if `data` isn't a whole batch.
+    init?(encoded data: Data) {
+        guard let batch = data.withUnsafeBytes({ bytes in
+            var reader = Reader(bytes: bytes)
+            return try? CaptureBatch(&reader)
+        }) else { return nil }
+        self = batch
+    }
+
+    private init(_ reader: inout Reader) throws {
+        capture = Int(try reader.take(Int64.self))
+        dropped = Int(try reader.take(Int64.self))
+        let count = Int(try reader.take(UInt32.self))
+        error = try reader.take(UInt8.self) == 0 ? nil : String(decoding: reader.data(), as: UTF8.self)
+        packets = []
+        // Every packet takes more than 16 bytes: a wrong count can't reserve more than arrived.
+        packets.reserveCapacity(min(count, reader.bytes.count / 16))
+        for _ in 0 ..< count {
+            var packet = PacketSummary(time: try reader.take(Double.self), length: Int(try reader.take(Int64.self)))
+            packet.sourcePort = try reader.take(UInt16.self)
+            packet.destinationPort = try reader.take(UInt16.self)
+            packet.proto = try reader.take(UInt8.self)
+            packet.tcpFlags = try reader.take(UInt8.self)
+            let contents = Contents(rawValue: try reader.take(UInt8.self))
+            packet.source = try reader.address(v4: contents.contains(.sourceV4), v6: contents.contains(.sourceV6))
+            packet.destination = try reader.address(v4: contents.contains(.destinationV4), v6: contents.contains(.destinationV6))
+            if contents.contains(.dns) { packet.dns = try reader.data() }
+            if contents.contains(.clientHello) { packet.clientHello = try reader.data() }
+            if contents.contains(.quicInitial) { packet.quicInitial = try reader.data() }
+            packets.append(packet)
+        }
+        guard reader.offset == reader.bytes.count else { throw Reader.Malformed() }
+    }
+
+    /// Which optional parts follow a packet's fixed fields.
+    private struct Contents: OptionSet {
+        let rawValue: UInt8
+        static let sourceV4 = Self(rawValue: 1), sourceV6 = Self(rawValue: 2)
+        static let destinationV4 = Self(rawValue: 4), destinationV6 = Self(rawValue: 8)
+        static let dns = Self(rawValue: 16), clientHello = Self(rawValue: 32), quicInitial = Self(rawValue: 64)
+
+        init(rawValue: UInt8) { self.rawValue = rawValue }
+
+        init(_ packet: PacketSummary) {
+            var contents: Self = []
+            if let source = packet.source { contents.insert(source.isV4 ? .sourceV4 : .sourceV6) }
+            if let destination = packet.destination { contents.insert(destination.isV4 ? .destinationV4 : .destinationV6) }
+            if packet.dns != nil { contents.insert(.dns) }
+            if packet.clientHello != nil { contents.insert(.clientHello) }
+            if packet.quicInitial != nil { contents.insert(.quicInitial) }
+            self = contents
+        }
+    }
+
+    private struct Reader {
+        struct Malformed: Error {}
+
+        let bytes: UnsafeRawBufferPointer
+        var offset = 0
+
+        mutating func take<T: BitwiseCopyable>(_ type: T.Type) throws -> T {
+            guard bytes.count - offset >= MemoryLayout<T>.size else { throw Malformed() }
+            defer { offset += MemoryLayout<T>.size }
+            return bytes.loadUnaligned(fromByteOffset: offset, as: type)
+        }
+
+        mutating func data() throws -> Data {
+            let count = Int(try take(UInt32.self))
+            guard bytes.count - offset >= count else { throw Malformed() }
+            defer { offset += count }
+            return Data(bytes[offset ..< offset + count])
+        }
+
+        mutating func address(v4: Bool, v6: Bool) throws -> IPAddress? {
+            if v4 { return .v4(try take(UInt32.self)) }
+            if v6 { return .v6(try take(UInt64.self), try take(UInt64.self)) }
+            return nil
+        }
+    }
 }
 
 enum PacketParser {

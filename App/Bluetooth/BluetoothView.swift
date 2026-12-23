@@ -32,7 +32,7 @@ struct BluetoothView: View {
             scanner.isScanning = !isPaused
             guard !isPaused else { return }
             while !Task.isCancelled {
-                Self.recordConnectedClassicDevices(into: scanner)
+                if scanner.availability == .ready { Self.recordConnectedClassicDevices(into: scanner) }
                 try? await Task.sleep(for: .seconds(2))
             }
         }

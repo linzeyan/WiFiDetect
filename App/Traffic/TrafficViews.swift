@@ -265,7 +265,8 @@ struct TrafficOverview: View {
 }
 
 /// A flow plus the names resolved for it, so every column sorts the same way.
-private struct ConnectionRow: Identifiable {
+private struct ConnectionRow: PlacedRow {
+    var id = 0
     let flow: Flow
     let domain: String
     let service: String
@@ -278,8 +279,6 @@ private struct ConnectionRow: Identifiable {
     let favorite: String?
     /// The blacklist entry its remote address falls in.
     let blacklisted: IPRange?
-
-    var id: FlowKey { flow.key }
 }
 
 /// Five names and their byte totals, with a bar behind each so the shares read at a
@@ -369,19 +368,19 @@ struct ConnectionsView: View {
                     blacklisted: watchlist.blacklistEntry(for: flow.key.remote)
                 )
             }
-            let rows = all.filter(matches).sorted(using: sortOrder)
+            let rows = all.filter(matches).placed(by: sortOrder)
             let blacklisted = all.count { $0.blacklisted != nil }
             let shown = rows.count == all.count ? String(localized: "\(rows.count) connections") : String(localized: "\(rows.count) of \(all.count) connections")
             VStack(spacing: 0) {
                 CaptureBar().padding(12)
                 Divider()
-                Table(rows, selection: $selection, sortOrder: $sortOrder, columnCustomization: $columns) {
+                Table(rows, selection: $selection.places(in: rows, by: \.flow.key), sortOrder: $sortOrder, columnCustomization: $columns) {
                     markColumns
                     addressColumns
                     countColumns
                 }
-                .contextMenu(forSelectionType: FlowKey.self) { keys in
-                    let picked = rows.filter { keys.contains($0.id) }
+                .contextMenu(forSelectionType: Int.self) { places in
+                    let picked = rows.filter { places.contains($0.id) }
                     if !picked.isEmpty {
                         let starred = picked.allSatisfy { $0.favorite != nil }
                         Button(starred ? "Remove from Favorites" : "Add to Favorites") {
@@ -405,10 +404,10 @@ struct ConnectionsView: View {
                 }
                 Divider()
                 // Under the table, where someone missing a row looks. Spelled out rather
-                // than formatted from FlowAggregator.idleLimit and fileFlowLimit: a
+                // than formatted from FlowAggregator.idleLimit and flowLimit: a
                 // duration follows the system locale and would put "10分鐘" in an English
                 // sentence.
-                Text(traffic.file == nil ? "Connections idle for 10 minutes are removed." : "Every connection in the file is listed, up to the 10,000 most recently active.")
+                Text(traffic.file == nil ? "Connections idle for 10 minutes are removed, and at most the 10,000 most recently active are kept." : "Every connection in the file is listed, up to the 10,000 most recently active.")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 6)

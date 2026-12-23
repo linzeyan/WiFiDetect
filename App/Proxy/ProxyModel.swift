@@ -174,6 +174,13 @@ struct HTTPMessage: Sendable {
     var truncated = false
     /// Every body byte, kept or not.
     var size = 0
+    /// The body was let go to stay under `ProxyLog.totalLimit`.
+    private(set) var isDropped = false
+
+    mutating func drop() {
+        isDropped = isDropped || !body.isEmpty
+        body = Data()
+    }
 
     func header(_ name: String) -> String? {
         headers.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.value
@@ -244,6 +251,18 @@ struct ProxyFlow: Identifiable, Sendable {
 
     var isWebSocket: Bool { status == 101 }
 
+    /// What `drop` lets go of.
+    var keptBytes: Int { request.body.count + response.body.count + messageBytes }
+
+    /// Keeps the row and its headers, not what was sent.
+    mutating func drop() {
+        request.drop()
+        response.drop()
+        droppedMessages += messages.count
+        messages = []
+        messageBytes = 0
+    }
+
     mutating func record(_ message: WebSocketMessage) {
         messages.append(message)
         messageBytes += message.payload.count
@@ -301,10 +320,33 @@ final class ProxyLog: Sendable {
     static let flowLimit = 10_000
     /// Per WebSocket, as many as a flow list; together they also stay under `bodyLimit`.
     static let messageLimit = 10_000
+    /// Bodies and messages of all flows together. Past it the oldest finished flows keep
+    /// only their rows.
+    static let totalLimit = 512 << 20
 
     struct State {
         var flows: [Int: ProxyFlow] = [:]
         var nextID = 1
+        /// No flow has an id below this.
+        var oldestID = 1
+        var keptBytes = 0
+        /// Dropping goes a tenth below the limit, so it isn't due again at the next byte.
+        var dropAt = ProxyLog.totalLimit
+
+        mutating func remove(_ id: Int) {
+            keptBytes -= flows.removeValue(forKey: id)?.keptBytes ?? 0
+        }
+
+        mutating func dropOldest() {
+            guard keptBytes > dropAt else { return }
+            for id in flows.keys.sorted() where flows[id]!.finished != nil && flows[id]!.paused == nil {
+                keptBytes -= flows[id]!.keptBytes
+                flows[id]!.drop()
+                if keptBytes <= ProxyLog.totalLimit * 9 / 10 { break }
+            }
+            // What's left can be all unfinished: not a search for every chunk of theirs.
+            dropAt = max(ProxyLog.totalLimit, keptBytes + ProxyLog.totalLimit / 20)
+        }
         var version = 0
     }
 
@@ -316,8 +358,11 @@ final class ProxyLog: Sendable {
             state.nextID += 1
             state.flows[id] = ProxyFlow(id: id, kind: kind, started: .now, method: method, url: url, host: host, app: app)
             // A paused flow stays: gone from the list, nothing could send it on.
-            if state.flows.count > Self.flowLimit, let oldest = state.flows.lazy.filter({ $0.value.paused == nil }).map(\.key).min() {
-                state.flows[oldest] = nil
+            if state.flows.count > Self.flowLimit {
+                while state.flows[state.oldestID] == nil { state.oldestID += 1 }
+                if let oldest = (state.oldestID ... id).first(where: { state.flows[$0].map { $0.paused == nil } ?? false }) {
+                    state.remove(oldest)
+                }
             }
             state.version += 1
             return id
@@ -326,8 +371,10 @@ final class ProxyLog: Sendable {
 
     func update(_ id: Int, _ change: (inout ProxyFlow) -> Void) {
         state.withLock { state in
-            guard state.flows[id] != nil else { return }
+            guard let before = state.flows[id]?.keptBytes else { return }
             change(&state.flows[id]!)
+            state.keptBytes += state.flows[id]!.keptBytes - before
+            state.dropOldest()
             state.version += 1
         }
     }
@@ -335,7 +382,7 @@ final class ProxyLog: Sendable {
     /// Keeps the paused flows, for the same reason the flow limit does.
     func clear() {
         state.withLock { state in
-            state.flows = state.flows.filter { $0.value.paused != nil }
+            for id in state.flows.keys where state.flows[id]!.paused == nil { state.remove(id) }
             state.version += 1
         }
     }

@@ -214,6 +214,16 @@
         }
       }
     },
+    "%@, no longer kept. Only the newest 512 MB of bodies stay in memory." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，內容已不再保留。記憶體只留最新的 512 MB 內容。"
+          }
+        }
+      }
+    },
     "%lld" : {
       "shouldTranslate" : false,
       "localizations" : {}
@@ -1353,12 +1363,12 @@
         }
       }
     },
-    "Connections idle for 10 minutes are removed." : {
+    "Connections idle for 10 minutes are removed, and at most the 10,000 most recently active are kept." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "閒置 10 分鐘的連線會被移除。"
+            "value" : "閒置 10 分鐘的連線會被移除，最多保留最近有活動的 10,000 筆。"
           }
         }
       }

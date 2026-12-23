@@ -170,6 +170,47 @@ struct BreakpointTests {
         }
         #expect(log.state.withLock { $0.flows[paused] != nil && $0.flows.count == ProxyLog.flowLimit })
     }
+
+    /// Left on for days, the proxy may not fill the memory: past the limit the oldest
+    /// bodies go. Their rows stay, and what a breakpoint holds or is still arriving is
+    /// never touched, since that would change what the app gets.
+    @Test func oldestBodiesGoPastTheLimit() throws {
+        let log = ProxyLog()
+        let body = Data(count: ProxyLog.bodyLimit)
+        func flow(finished: Bool = true, paused: BreakpointPhase? = nil) -> Int {
+            let id = log.begin(kind: .http, method: "GET", url: "http://a.test/", host: "a.test")
+            log.update(id) {
+                $0.response.append(body)
+                $0.paused = paused
+                $0.finished = finished ? .now : nil
+            }
+            return id
+        }
+        let held = flow(paused: .response), arriving = flow(finished: false)
+        let ids = (0 ..< 60).map { _ in flow() }
+        let state = log.state.withLock { $0 }
+        #expect(state.keptBytes == state.flows.values.reduce(0) { $0 + $1.keptBytes })
+        #expect(state.keptBytes <= ProxyLog.totalLimit)
+        #expect(state.flows.count == 62)
+        for id in [held, arriving, try #require(ids.last)] {
+            #expect(state.flows[id]?.response.body == body && state.flows[id]?.response.isDropped == false)
+        }
+        let oldest = try #require(state.flows[ids[0]])
+        #expect(oldest.response.isDropped && oldest.response.body.isEmpty)
+        #expect(oldest.response.size == body.count)
+        log.clear()
+        #expect(log.state.withLock { $0.keptBytes } == body.count)
+    }
+
+    /// The table keeps rows it has replaced, and with them any body they held.
+    @Test func aRowHoldsNoBodies() {
+        var flow = ProxyFlow(id: 1, kind: .http, started: .now, method: "GET", url: "http://a.test/b", host: "a.test")
+        flow.request.append(Data(count: 10))
+        flow.response.append(Data(count: 1000))
+        let row = RequestRow(flow)
+        #expect(row.flow.keptBytes == 0)
+        #expect(row.size == 1000 && row.path == "/b")
+    }
 }
 
 // MARK: Scripts

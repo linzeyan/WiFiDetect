@@ -37,7 +37,7 @@ final class CaptureFileReader: Sendable {
     /// done or cancelled, so call it off the main thread. Throws when libpcap can't open
     /// the file or gives up partway, as on a recording cut off mid-packet (what came
     /// before stays counted), and when no frame is of a kind the parser reads.
-    func read(_ url: URL, flowLimit: Int, progress: (Double) -> Void) throws(CaptureFileError) {
+    func read(_ url: URL, flowLimit: Int, progress: (Double) -> Void, evicted: ([Flow]) -> Void = { _ in }) throws(CaptureFileError) {
         var conversations: Set<Conversation> = []
         // The second pass meets any error again, after counting what comes before it.
         _ = try? each(url, progress: { progress($0 / 2) }) { packet in
@@ -57,9 +57,8 @@ final class CaptureFileReader: Sendable {
             batch.removeAll(keepingCapacity: true)
             // The store caps the table at its once-a-second snapshot; read at full speed,
             // a scan's file would run past the cap by a million connections in between.
-            while !cancelled.load(ordering: .relaxed), sink.state.withLock({ $0.flows.count }) > 2 * flowLimit {
-                Thread.sleep(forTimeInterval: 0.05)
-            }
+            let flows = sink.state.withLock { $0.flows.count > 2 * flowLimit ? $0.prune(keepingLatest: flowLimit) : [] }
+            if !flows.isEmpty { evicted(flows) }
         }
         // The link types `PacketParser` reads; any other still counts every frame.
         guard [DLT_EN10MB, DLT_NULL, DLT_LOOP, DLT_RAW].contains(linkType) else {

@@ -9,11 +9,10 @@ extension RouterFlowKey {
 }
 
 /// A flow plus the names resolved for it, so every column sorts the same way.
-private struct RouterFlowRow: Identifiable {
+private struct RouterFlowRow: PlacedRow {
+    var id = 0
     let flow: RouterFlow
     let location: String
-
-    var id: RouterFlowKey { flow.key }
 }
 
 /// Traffic › Router Flows: what routers report over NetFlow v9 or IPFIX, for every
@@ -31,7 +30,7 @@ struct RouterFlowsView: View {
             let outside = key.destination.scope == .internet ? key.destination : key.source
             return RouterFlowRow(flow: flow, location: traffic.geo(outside)?.countryLabel ?? outside.scope.label)
         }
-        let rows = all.filter(matches).sorted(using: sortOrder)
+        let rows = all.filter(matches).placed(by: sortOrder)
         VStack(spacing: 0) {
             ExportersBar().padding(12)
             Divider()

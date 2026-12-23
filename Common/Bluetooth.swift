@@ -105,16 +105,31 @@ final class BluetoothScanner: NSObject, CBCentralManagerDelegate {
 
     @ObservationIgnored private var central: CBCentralManager?
     @ObservationIgnored private var pruning: Task<Void, Never>?
+    /// Ahead of `list` by up to a quarter second: hundreds of advertisements a second
+    /// would each redraw the page.
+    @ObservationIgnored private var heard = BluetoothDeviceList()
+    @ObservationIgnored private var publishing: Task<Void, Never>?
 
     var devices: [BluetoothDevice] { Array(list.devices.values) }
 
     /// Merges in devices from elsewhere, such as the Mac's classic Bluetooth.
     func record(id: String, kind: BluetoothDevice.Kind, name: String?, rssi: Int?, at date: Date = .now) {
-        list.record(id: id, kind: kind, name: name, manufacturer: nil, isConnectable: true, rssi: rssi, at: date)
+        heard.record(id: id, kind: kind, name: name, manufacturer: nil, isConnectable: true, rssi: rssi, at: date)
+        publish()
     }
 
     func clear() {
+        heard.removeAll()
         list.removeAll()
+    }
+
+    private func publish() {
+        publishing = publishing ?? Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard let self else { return }
+            publishing = nil
+            list = heard
+        }
     }
 
     private func update() {
@@ -128,7 +143,8 @@ final class BluetoothScanner: NSObject, CBCentralManagerDelegate {
             pruning = pruning ?? Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(5))
-                    self?.list.prune(now: .now)
+                    self?.heard.prune(now: .now)
+                    self?.publish()
                 }
             }
         } else {
@@ -159,7 +175,8 @@ final class BluetoothScanner: NSObject, CBCentralManagerDelegate {
         let connectable = (advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber)?.boolValue ?? false
         let rssi = RSSI.intValue
         MainActor.assumeIsolated {
-            list.record(id: id, kind: .lowEnergy, name: name, manufacturer: manufacturer, isConnectable: connectable, rssi: rssi == 127 ? nil : rssi, at: .now)
+            heard.record(id: id, kind: .lowEnergy, name: name, manufacturer: manufacturer, isConnectable: connectable, rssi: rssi == 127 ? nil : rssi, at: .now)
+            publish()
         }
     }
 }
