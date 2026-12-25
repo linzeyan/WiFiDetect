@@ -4541,6 +4541,16 @@
         }
       }
     },
+    "Sponsor WiFiDetect" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贊助開發"
+          }
+        }
+      }
+    },
     "Star a connection in Connections to add its host: its domain, or its address when it has none." : {
       "localizations" : {
         "zh-Hant" : {
@@ -5803,6 +5813,16 @@
     "https://api.example.com/v1/users*" : {
       "shouldTranslate" : false,
       "localizations" : {}
+    },
+    "https://linzeyan.github.io/support/" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://linzeyan.github.io/zh-tw/support/"
+          }
+        }
+      }
     },
     "last heard %@, %@ records" : {
       "localizations" : {

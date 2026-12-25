@@ -60,7 +60,10 @@ struct WiFiDetectApp: App {
         // re-times the one timer rather than adding another.
         .onChange(of: sampleRate) { monitor.start(hz: sampleRate) }
         .commands {
-            CommandGroup(replacing: .appInfo) { AboutCommand() }
+            CommandGroup(replacing: .appInfo) {
+                AboutCommand()
+                Link("Sponsor WiFiDetect", destination: URL(string: String(localized: "https://linzeyan.github.io/support/"))!)
+            }
             CommandGroup(after: .newItem) { OpenCaptureCommand(traffic: traffic) }
         }
         MenuBarExtra(isInserted: $showInMenuBar) {
