@@ -3,6 +3,12 @@ name: deploy-pages
 on:
   push:
     branches: [main]
+    paths:
+      - "Makefile"
+      - "PRIVACY.md"
+      - "scripts/site.py"
+      - "site/**"
+      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
