@@ -17,7 +17,7 @@ WiFiDetect is made by Zeyan Lin. This policy covers WiFiDetect for iPhone and iP
 
 - **Wi-Fi readings.** Signal, noise and the time of each reading from the last 7 days are kept on the Mac, in ~/Library/Application Support/WiFiDetect/Wi-Fi Readings, never with the network's name. Settings › Wi-Fi deletes them.
 - **Traffic monitoring.** A helper that runs as root reads packets on the Mac to list its connections. Connections are kept in memory, are not stored, and go into a capture file only when you save one. Countries and network owners are looked up in a database that comes with the app (DB-IP Lite), not online.
-- **HTTP(S) debugging.** The proxy listens only on the Mac itself (127.0.0.1). To read HTTPS, WiFiDetect creates a certificate authority on the Mac; its private key stays in your keychain. HTTPS is decrypted only for the hosts you list. Requests are kept in memory and are not stored, and go into a file only when you export them. Map Local, Map Remote, Breakpoint and Script rules run on the Mac.
+- **HTTP(S) debugging.** The proxy listens only on the Mac itself (127.0.0.1). To read HTTPS, WiFiDetect creates a certificate authority on the Mac; its private key stays in your keychain. HTTPS is decrypted only for the hosts you list. Requests are kept in memory and are not stored, and go into a file only when you export them. An exported file has the cookies, passwords and tokens in its headers and URLs removed unless you choose to keep them; bodies and WebSocket messages are saved as they are. Map Local, Map Remote, Breakpoint and Script rules run on the Mac.
 - **App attribution (optional network extension).** Names the app behind each connection. What it sees stays on the Mac.
 - **Sharing with iPhone and iPad (off by default).** When you turn it on, the Mac offers its signal, noise, channel and transmit rate on your local network. Anyone on that network can then see them, but never the network's name.
 - **Router Flows (off by default).** When you turn it on, the Mac receives flow records your router sends to it on your local network. They are kept in memory and not stored.
@@ -65,7 +65,7 @@ WiFiDetect 由 Zeyan Lin 開發。本政策適用於 iPhone 與 iPad 版的 WiFi
 
 - **Wi-Fi 讀數**：最近 7 天每筆讀數的訊號、雜訊與時間存在 Mac 上的 ~/Library/Application Support/WiFiDetect/Wi-Fi Readings，從不包含網路名稱。可在 Settings › Wi-Fi 刪除。
 - **流量監看**：一個以 root 執行的 helper 在 Mac 上讀取封包，列出連線。連線只存在記憶體裡、不會儲存，只有你存成擷取檔時才寫入檔案。國家與網路業者用 app 內附的資料庫（DB-IP Lite）查詢，不上網查。
-- **HTTP(S) 除錯**：proxy 只在 Mac 本機（127.0.0.1）監聽。為了讀取 HTTPS，WiFiDetect 會在 Mac 上建立一個憑證授權單位，私鑰留在你的鑰匙圈裡。只有你列出的主機才會被解密。請求只存在記憶體裡、不會儲存，只有你匯出時才寫入檔案。Map Local、Map Remote、Breakpoint、Script 規則都在 Mac 上執行。
+- **HTTP(S) 除錯**：proxy 只在 Mac 本機（127.0.0.1）監聽。為了讀取 HTTPS，WiFiDetect 會在 Mac 上建立一個憑證授權單位，私鑰留在你的鑰匙圈裡。只有你列出的主機才會被解密。請求只存在記憶體裡、不會儲存，只有你匯出時才寫入檔案。匯出的檔案會移除標頭與 URL 裡的 cookie、密碼和 token，除非你選擇保留；內文與 WebSocket 訊息照原樣儲存。Map Local、Map Remote、Breakpoint、Script 規則都在 Mac 上執行。
 - **App 歸屬（選用的網路延伸功能）**：標出每條連線背後的 app，看到的內容留在 Mac 上。
 - **分享給 iPhone 與 iPad（預設關閉）**：開啟後，Mac 會在區域網路上提供它的訊號、雜訊、頻道與傳輸速率，同一網路上的任何人都看得到，但從不包含網路名稱。
 - **Router Flows（預設關閉）**：開啟後，Mac 接收路由器在區域網路上傳給它的 flow 紀錄，只存在記憶體裡，不會儲存。

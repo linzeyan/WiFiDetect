@@ -6,6 +6,9 @@ options:
     # Not 26 like the Mac: the only test iPhone is an XR, which stops at iOS 18. The
     # one iOS 26 API, link quality, is checked at runtime.
     iOS: "18.0"
+  # The packages below bring in others, whose versions only this file can fix. Xcode looks
+  # for it inside the project, which isn't committed.
+  postGenCommand: mkdir -p WiFiDetect.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp Package.resolved WiFiDetect.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 
 settings:
   base:
@@ -30,22 +33,23 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 
 # The HTTP(S) proxy (docs/architecture.md §4): NIO for the server and TLS with
-# in-memory per-host certificates, swift-certificates to issue them.
+# in-memory per-host certificates, swift-certificates to issue them. After changing a
+# version, `make generate`, build, and copy the project's Package.resolved over the one here.
 packages:
   swift-nio:
     url: https://github.com/apple/swift-nio.git
-    from: 2.70.0
+    exactVersion: 2.104.0
   swift-nio-ssl:
     url: https://github.com/apple/swift-nio-ssl.git
-    from: 2.27.0
+    exactVersion: 2.37.5
   # HTTP/2 with decrypted clients and their servers: HPACK, framing, flow control
   # and stream state, which would be thousands of lines by hand.
   swift-nio-http2:
     url: https://github.com/apple/swift-nio-http2.git
-    from: 1.46.0
+    exactVersion: 1.46.0
   swift-certificates:
     url: https://github.com/apple/swift-certificates.git
-    from: 1.5.0
+    exactVersion: 1.21.0
 
 # The app as both builds have it. The everyday build (WiFiDetect) is the one `make
 # build` and the tests use; the Developer ID build (WiFiDetectDist, `make dist`) adds

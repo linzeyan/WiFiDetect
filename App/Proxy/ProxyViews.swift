@@ -389,15 +389,60 @@ struct ProxyToolbar: ToolbarContent {
         panel.allowedContentTypes = [UTType(filenameExtension: "har", conformingTo: .json) ?? .json]
         let stamp = Date.ISO8601FormatStyle(timeSeparator: .omitted, timeZone: .current).year().month().day().time(includingFractionalSeconds: false)
         panel.nameFieldStringValue = "WiFiDetect \(Date.now.formatted(stamp)).har"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let flows = proxy.flows
+        let options = HARExportOptions()
+        let accessory = NSHostingView(rootView: HARExportOptionsView(options: options))
+        accessory.frame.size = accessory.fittingSize
+        panel.accessoryView = accessory
         Task {
+            let response = if let window = NSApp.keyWindow { await panel.beginSheetModal(for: window) } else { await panel.begin() }
+            guard response == .OK, let url = panel.url else { return }
+            let flows = proxy.flows
+            let removesCredentials = options.removesCredentials
             do {
-                try await Task.detached { try HAR(flows).encoded().write(to: url, options: .atomic) }.value
+                try await Task.detached { try HAR(flows, removesCredentials: removesCredentials).encoded().write(to: url, options: .atomic) }.value
             } catch {
                 NSAlert(error: error).runModal()
             }
         }
+    }
+}
+
+/// Not remembered: every export starts with them removed.
+@Observable private final class HARExportOptions {
+    var removesCredentials = true
+}
+
+/// Under the save panel's fields.
+private struct HARExportOptionsView: View {
+    @Bindable var options: HARExportOptions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("Remove cookies, passwords and tokens", isOn: $options.removesCredentials)
+            // Both laid out, one shown, so the panel keeps its size.
+            ZStack(alignment: .topLeading) {
+                Label {
+                    Text("Headers and URLs show REDACTED in their place. Bodies and WebSocket messages are saved as they are, so check them before you share the file.")
+                } icon: {
+                    Image(systemName: "eye.slash").frame(width: 18)
+                }
+                .opacity(options.removesCredentials ? 1 : 0)
+                .accessibilityHidden(!options.removesCredentials)
+                Label {
+                    Text("The file keeps them. Anyone who gets it can sign in as you.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusWarning).frame(width: 18)
+                }
+                .opacity(options.removesCredentials ? 0 : 1)
+                .accessibilityHidden(options.removesCredentials)
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 20)
+        }
+        .frame(width: 380, alignment: .leading)
+        .padding(16)
     }
 }
 

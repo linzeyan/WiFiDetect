@@ -475,6 +475,99 @@ struct BodyDecodingTests {
     }
 }
 
+struct HARCredentialTests {
+    /// A request that carries a credential everywhere one goes, each value with "hunter2" in it.
+    static let flow: ProxyFlow = {
+        let log = ProxyLog()
+        let id = log.begin(kind: .https, method: "GET", url: "https://api.example.com/me?page=2&access_token=hunter2-url&API_KEY=hunter2-key&max_tokens=50", host: "api.example.com")
+        log.update(id) { flow in
+            flow.request.headers = [
+                ("Cookie", "sid=hunter2; theme=dark"), ("authorization", "Bearer hunter2"), ("Proxy-Authorization", "Basic hunter2"),
+                ("X-Api-Key", "hunter2"), ("x-auth-token", "hunter2"), ("X-CSRFToken", "hunter2"),
+                ("Referer", "https://example.com/login?password=hunter2&lang=en"), ("Accept", "application/json"),
+            ]
+            flow.mapRemote = "http://localhost:3000/me?access_token=hunter2"
+            flow.status = 302
+            flow.response.headers = [
+                ("Set-Cookie", "sid=hunter2; HttpOnly"), ("set-cookie", "refresh=hunter2"),
+                ("Location", "https://user:hunter2@example.com/done#id_token=hunter2&state=1"), ("Cache-Control", "no-store"),
+            ]
+            flow.finished = .now
+        }
+        return log.state.withLock { $0.flows[id]! }
+    }()
+
+    static func entry(_ har: HAR) throws -> (text: String, request: [String: Any], response: [String: Any], comment: String?) {
+        let data = try har.encoded()
+        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        let entry = ((json["log"] as! [String: Any])["entries"] as! [[String: Any]])[0]
+        return (String(decoding: data, as: UTF8.self), entry["request"] as! [String: Any], entry["response"] as! [String: Any], entry["comment"] as? String)
+    }
+
+    static func pairs(_ value: Any?) -> [String] {
+        (value as! [[String: String]]).map { "\($0["name"]!): \($0["value"]!)" }
+    }
+
+    @Test func credentialsAreTakenOutUnlessAskedFor() throws {
+        // People attach a HAR to bug reports: with a live cookie in it, whoever reads the
+        // report is signed in. The names stay, to show what the request carried.
+        let (text, request, response, comment) = try Self.entry(HAR([Self.flow]))
+        #expect(!text.contains("hunter2"))
+        #expect(Self.pairs(request["headers"]) == [
+            "Cookie: REDACTED", "authorization: REDACTED", "Proxy-Authorization: REDACTED",
+            "X-Api-Key: REDACTED", "x-auth-token: REDACTED", "X-CSRFToken: REDACTED",
+            "Referer: https://example.com/login?password=REDACTED&lang=en", "Accept: application/json",
+        ])
+        #expect(request["url"] as? String == "https://api.example.com/me?page=2&access_token=REDACTED&API_KEY=REDACTED&max_tokens=50")
+        #expect(Self.pairs(request["queryString"]) == ["page: 2", "access_token: REDACTED", "API_KEY: REDACTED", "max_tokens: 50"])
+        #expect(Self.pairs(response["headers"]) == [
+            "Set-Cookie: REDACTED", "set-cookie: REDACTED",
+            "Location: https://REDACTED@example.com/done#id_token=REDACTED&state=1", "Cache-Control: no-store",
+        ])
+        #expect(response["redirectURL"] as? String == "https://REDACTED@example.com/done#id_token=REDACTED&state=1")
+        #expect(comment == "Sent by Map Remote to http://localhost:3000/me?access_token=REDACTED.")
+        // HAR's own cookie lists, which nothing fills.
+        #expect((request["cookies"] as? [Any])?.isEmpty == true && (response["cookies"] as? [Any])?.isEmpty == true)
+    }
+
+    @Test func credentialsStayWhenAskedFor() throws {
+        let (_, request, response, comment) = try Self.entry(HAR([Self.flow], removesCredentials: false))
+        #expect(Self.pairs(request["headers"]) == Self.flow.request.headers.map { "\($0.name): \($0.value)" })
+        #expect(Self.pairs(response["headers"]) == Self.flow.response.headers.map { "\($0.name): \($0.value)" })
+        #expect(request["url"] as? String == Self.flow.url)
+        #expect(response["redirectURL"] as? String == Self.flow.response.header("location"))
+        #expect(comment?.contains("access_token=hunter2") == true)
+    }
+
+    @Test(arguments: [
+        // However a service spells it.
+        ("/a?accessToken=x&client-secret=y&PHPSESSID=z", "/a?accessToken=REDACTED&client-secret=REDACTED&PHPSESSID=REDACTED"),
+        ("/a?key=x&code=y&sig=z&user%5Bpassword%5D=w", "/a?key=REDACTED&code=REDACTED&sig=REDACTED&user%5Bpassword%5D=REDACTED"),
+        // Names that only look alike, and an empty value, which may be the bug being reported.
+        ("/a?keyword=x&max_tokens=9&encode=1&token=&ssid=home", "/a?keyword=x&max_tokens=9&encode=1&token=&ssid=home"),
+        // Java servers' path parameter, and what follows it.
+        ("/a;jsessionid=x?page=2", "/a;jsessionid=REDACTED?page=2"),
+        // A value runs to the next &, whatever is in it.
+        ("/a?password=x;y=z?w&b=1#c", "/a?password=REDACTED&b=1#c"),
+        // A sign-in page's way back, encoded inside another URL. One without is left as it was written.
+        ("/login?next=%2Fcb%3Ftoken%3Dx%26b%3D1", "/login?next=%2Fcb%3Ftoken%3DREDACTED%26b%3D1"),
+        ("/login?next=/cb?token=x&q=a%2fb+c", "/login?next=/cb?token=REDACTED&q=a%2fb+c"),
+        ("/a?x=1;token=y/z&b=1", "/a?x=1;token=REDACTED&b=1"),
+        ("/a?proxy=http://user:p@ss@host/&email=a@b.c", "/a?proxy=http://REDACTED@host/&email=a@b.c"),
+        ("/a/b", "/a/b"),
+    ])
+    func credentialsInURLs(_ url: String, _ expected: String) {
+        #expect(Credentials.removed(fromURL: "https://example.com" + url) == "https://example.com" + expected)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func parametersInsideParametersDoNotHangTheExport() {
+        // A page picks the URLs it asks for. Gone through again at each level, one like this
+        // never finishes or runs out of stack.
+        let url = "https://example.com/" + String(repeating: "?a=", count: 25_000)
+        #expect(Credentials.removed(fromURL: url) == url)
+    }
+}
+
 // MARK: WebSocket
 
 /// One frame as RFC 6455 §5.2 lays it out; a client's is masked.

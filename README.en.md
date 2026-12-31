@@ -28,7 +28,7 @@ Wi-Fi signal, traffic monitoring and HTTP(S) debugging for macOS, with a compani
 - A proxy on 127.0.0.1 that the system proxy points at while it runs. The proxy settings are put back when it stops, even if the app crashes.
 - HTTPS decrypted for the hosts you list, with a certificate authority made on your Mac; everything else passes through unread.
 - HTTP/1.1, HTTP/2 (gRPC included) and WebSocket messages.
-- Map Local, Map Remote, Breakpoints, JavaScript scripts, throttling with Chrome DevTools' presets, and HAR export.
+- Map Local, Map Remote, Breakpoints, JavaScript scripts, throttling with Chrome DevTools' presets, and HAR export, which by default removes the cookies, passwords and tokens in headers and URLs.
 - Optional: a transparent proxy network extension for apps that ignore the system proxy.
 
 ### iPhone and iPad

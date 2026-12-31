@@ -2004,6 +2004,16 @@
         }
       }
     },
+    "Headers and URLs show REDACTED in their place. Bodies and WebSocket messages are saved as they are, so check them before you share the file." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標頭與 URL 裡的這些值會換成 REDACTED。內文與 WebSocket 訊息照原樣儲存，分享檔案前請先檢查。"
+          }
+        }
+      }
+    },
     "HTTP" : {
       "shouldTranslate" : false,
       "localizations" : {}
@@ -3556,6 +3566,16 @@
         }
       }
     },
+    "Remove cookies, passwords and tokens" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 cookie、密碼和 token"
+          }
+        }
+      }
+    },
     "RSRP: how much of the cell's signal reaches the router (dBm)" : {
       "localizations" : {
         "zh-Hant" : {
@@ -4779,6 +4799,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CA 憑證格式不正確"
+          }
+        }
+      }
+    },
+    "The file keeps them. Anyone who gets it can sign in as you." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案會保留它們，拿到檔案的人可以登入你的帳號。"
           }
         }
       }

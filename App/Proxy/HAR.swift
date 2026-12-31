@@ -55,14 +55,87 @@ extension HTTPMessage {
     }
 }
 
+/// What signs someone in: cookies, passwords, tokens and keys, wherever a request or
+/// response carries them outside its body.
+enum Credentials {
+    static let placeholder = "REDACTED"
+
+    /// Matched against the whole name, of a header or a URL's parameter.
+    private static let names: Set = ["code", "key", "pass", "sid", "sig"]
+    private static let endings = [
+        "accesskey", "apikey", "appkey", "applicationkey", "assertion", "auth", "authkey", "authorization", "cookie",
+        "credential", "csrf", "functionskey", "jwt", "masterkey", "otp", "passphrase", "passwd", "password", "privatekey",
+        "pwd", "samlresponse", "secret", "secretkey", "sessid", "session", "sessionid", "sessionkey", "signature",
+        "subscriptionkey", "token", "verifier", "xsrf",
+    ]
+
+    /// Without case or punctuation, so X-Auth-Token, authToken and AUTH_TOKEN are one.
+    private static func isCredential(_ name: some StringProtocol) -> Bool {
+        let name = (name.removingPercentEncoding ?? String(name)).lowercased().filter { $0.isLetter || $0.isNumber }
+        return names.contains(name) || endings.contains(where: name.hasSuffix)
+    }
+
+    static func removed(from message: HTTPMessage) -> HTTPMessage {
+        var message = message
+        message.headers = message.headers.map { header in
+            if isCredential(header.name) { return (header.name, header.value.isEmpty ? "" : placeholder) }
+            let holdsURL = ["referer", "location", "content-location", "refresh", "link"].contains(header.name.lowercased())
+            return holdsURL ? (header.name, removed(fromURL: header.value)) : header
+        }
+        return message
+    }
+
+    /// Out of the query, the fragment, path parameters (`;jsessionid=`) and what stands before
+    /// the host's `@`. The rest stays as it was written.
+    static func removed(fromURL url: String) -> String {
+        let url = url.replacingOccurrences(of: "://[^/?#&]*@", with: "://\(placeholder)@", options: .regularExpression)
+        var output = ""
+        var rest = url[...]
+        var inPath = true
+        while let mark = rest.firstIndex(where: "?&#;".contains) {
+            output += rest[...mark]
+            inPath = inPath && rest[mark] == ";"
+            rest = rest[rest.index(after: mark)...]
+            let name = rest.prefix { !"=?&#;".contains($0) }
+            guard rest[name.endIndex...].first == "=" else { continue }
+            output += name + "="
+            rest = rest[name.endIndex...].dropFirst()
+            if isCredential(name) {
+                let value = rest.prefix { !(inPath ? "/;?#" : "&#").contains($0) }
+                output += value.isEmpty ? "" : placeholder
+                rest = rest[value.endIndex...]
+            } else {
+                // A URL inside this one, as a sign-in page's way back is.
+                let value = rest.prefix { !"?&#;".contains($0) }
+                guard value.contains("%"), let decoded = value.removingPercentEncoding else { continue }
+                let cleaned = removed(fromURL: decoded)
+                guard cleaned != decoded else { continue }
+                output += cleaned.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? placeholder
+                rest = rest[value.endIndex...]
+            }
+        }
+        return output + rest
+    }
+}
+
 /// HTTP Archive 1.2 (http://www.softwareishard.com/blog/har-12-spec/), which browsers'
 /// developer tools and other proxies import. Tunnels have no requests to export.
 struct HAR: Encodable {
     let log: Log
 
-    init(_ flows: [ProxyFlow]) {
+    /// `removesCredentials` leaves bodies and WebSocket messages as they are.
+    init(_ flows: [ProxyFlow], removesCredentials: Bool = true) {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
-        log = Log(creator: Creator(name: "WiFiDetect", version: version), entries: flows.filter { $0.kind != .tunnel }.map(Entry.init))
+        let entries = flows.filter { $0.kind != .tunnel }.map { flow in
+            guard removesCredentials else { return Entry(flow) }
+            var flow = flow
+            flow.url = Credentials.removed(fromURL: flow.url)
+            flow.mapRemote = flow.mapRemote.map(Credentials.removed(fromURL:))
+            flow.request = Credentials.removed(from: flow.request)
+            flow.response = Credentials.removed(from: flow.response)
+            return Entry(flow)
+        }
+        log = Log(creator: Creator(name: "WiFiDetect", version: version), entries: entries)
     }
 
     func encoded() throws -> Data {

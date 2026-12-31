@@ -28,7 +28,7 @@ macOS 上的 Wi-Fi 訊號、流量監控與 HTTP(S) 除錯工具，另有 iPhone
 - 在 127.0.0.1 上執行的代理伺服器，執行期間系統代理伺服器會指向它。停止時會還原代理伺服器設定，即使 App 當掉也一樣。
 - 只解密你列出的主機的 HTTPS，憑證授權單位在你的 Mac 上製作；其他流量直接通過、不被讀取。
 - HTTP/1.1、HTTP/2（含 gRPC）與 WebSocket 訊息。
-- Map Local、Map Remote、中斷點、JavaScript 腳本、套用 Chrome DevTools 預設組合的限速，以及輸出 HAR。
+- Map Local、Map Remote、中斷點、JavaScript 腳本、套用 Chrome DevTools 預設組合的限速，以及輸出 HAR（預設移除標頭與 URL 裡的 cookie、密碼和 token）。
 - 選用：透明代理網路延伸功能，用於不使用系統代理伺服器的 App。
 
 ### iPhone 與 iPad
