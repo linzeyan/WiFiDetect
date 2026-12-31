@@ -38,6 +38,22 @@ struct WiFiSampleTests {
         #expect(WiFiSample(date: .now, rssi: 0, noise: -90).rssi == nil)
         #expect(WiFiSample(date: .now, rssi: -50, noise: -90).snr == 40)
     }
+
+    /// The iPhone reads these from whatever says it's a Mac on the network: a number no
+    /// signal can have is no reading, or the page would add, scale and write it out.
+    @Test(arguments: [(Int.min, 1), (Int.max, -1), (201, -201)])
+    func impossibleFiguresFromTheNetworkAreNoReading(rssi: Int, noise: Int) throws {
+        let line = Data(#"{"samples":[{"date":0,"rssi":\#(rssi),"noise":\#(noise)},{"date":1,"rssi":-50}],"link":{"isPoweredOn":true,"txRate":1e300}}"#.utf8)
+        let message = try JSONDecoder().decode(CompanionMessage.self, from: line)
+        #expect(message.samples.map(\.snr) == [nil, nil])
+        #expect(message.samples.map(\.rssi) == [nil, -50])
+        #expect(mbps(try #require(message.link).txRate) == nil)
+    }
+
+    @Test func linkSpeedIsInWholeMegabits() {
+        #expect(mbps(866.7) == "866 Mbps")
+        #expect(mbps(.nan) == nil)
+    }
 }
 
 struct SampleHistoryTests {

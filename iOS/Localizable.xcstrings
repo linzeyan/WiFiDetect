@@ -386,6 +386,16 @@
         }
       }
     },
+    "It resumes on that network. Sign in here only if your router is on this one too: its password is sent." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到那個網路就會繼續。路由器也在這個網路時，才在這裡登入；登入會送出它的密碼。"
+          }
+        }
+      }
+    },
     "Jitter" : {
       "localizations" : {
         "zh-Hant" : {
@@ -750,6 +760,26 @@
         }
       }
     },
+    "Reading is paused: this isn't the network you signed in on." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暫停讀取：這不是你登入時的網路。"
+          }
+        }
+      }
+    },
+    "Reading is paused: WiFiDetect can't tell if this is the network you signed in on." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暫停讀取：無法確認這是不是你登入時的網路。"
+          }
+        }
+      }
+    },
     "RSRP: how much of the cell's signal reaches the router (dBm)" : {
       "localizations" : {
         "zh-Hant" : {
@@ -852,6 +882,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "路由器管理網頁的密碼"
+          }
+        }
+      }
+    },
+    "Sign In Here" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這裡登入"
+          }
+        }
+      }
+    },
+    "Sign in here only if this is your router's network: its password is sent." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果這是你路由器的網路，就在這裡登入；登入會送出它的密碼。"
           }
         }
       }

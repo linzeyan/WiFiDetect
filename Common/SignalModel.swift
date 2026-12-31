@@ -2,7 +2,8 @@ import Foundation
 
 /// One poll of the current link. CoreWLAN reports 0 for "no reading" (not associated,
 /// Wi-Fi off, or a failed read), so 0 becomes nil here instead of being plotted as
-/// the strongest signal possible.
+/// the strongest signal possible. So does a number no signal can have: an iPhone reads
+/// these from the network.
 struct WiFiSample: Codable, Sendable {
     let date: Date
     /// dBm
@@ -12,8 +13,21 @@ struct WiFiSample: Codable, Sendable {
 
     init(date: Date, rssi: Int, noise: Int) {
         self.date = date
-        self.rssi = rssi == 0 ? nil : rssi
-        self.noise = noise == 0 ? nil : noise
+        self.rssi = Self.reading(rssi)
+        self.noise = Self.reading(noise)
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            date: try values.decode(Date.self, forKey: .date),
+            rssi: try values.decodeIfPresent(Int.self, forKey: .rssi) ?? 0,
+            noise: try values.decodeIfPresent(Int.self, forKey: .noise) ?? 0
+        )
+    }
+
+    private static func reading(_ value: Int) -> Int? {
+        value != 0 && (-200 ... 200).contains(value) ? value : nil
     }
 
     /// dB. Only the current link has one: scan results almost never carry noise.

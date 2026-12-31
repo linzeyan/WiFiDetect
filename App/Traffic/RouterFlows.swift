@@ -220,8 +220,8 @@ enum FlowExport {
         case 22 where small: times.startUptime = number(value) // flowStartSysUpTime, FIRST_SWITCHED
         case 21 where small: times.endUptime = number(value) // flowEndSysUpTime, LAST_SWITCHED
         // Milliseconds win over seconds, whichever comes first in the record.
-        case 150 where small: times.start = times.start ?? number(value) * 1000 // flowStartSeconds
-        case 151 where small: times.end = times.end ?? number(value) * 1000 // flowEndSeconds
+        case 150 where small: times.start = times.start ?? milliseconds(number(value)) // flowStartSeconds
+        case 151 where small: times.end = times.end ?? milliseconds(number(value)) // flowEndSeconds
         case 152 where small: times.start = number(value) // flowStartMilliseconds
         case 153 where small: times.end = number(value) // flowEndMilliseconds
         case 160 where small: times.systemInit = number(value) // systemInitTimeMilliseconds
@@ -229,9 +229,14 @@ enum FlowExport {
         }
     }
 
-    /// Big-endian, up to 8 bytes.
+    /// Big-endian, up to 8 bytes, and never negative: what doesn't fit reads as the largest.
     private static func number(_ bytes: ArraySlice<UInt8>) -> Int {
-        bytes.reduce(0) { $0 << 8 | Int($1) }
+        Int(clamping: bytes.reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
+    }
+
+    private static func milliseconds(_ seconds: Int) -> Int? {
+        let (product, overflow) = seconds.multipliedReportingOverflow(by: 1000)
+        return overflow ? nil : product
     }
 
     /// A record's times, in milliseconds: since 1970, or since the exporter booted.
@@ -259,7 +264,8 @@ enum FlowExport {
             }
             guard let value else { return nil }
             if let systemInit {
-                return Date(timeIntervalSince1970: Double(systemInit + value) / 1000)
+                let (sum, overflow) = systemInit.addingReportingOverflow(value)
+                return overflow ? nil : Date(timeIntervalSince1970: Double(sum) / 1000)
             }
             guard let uptime else { return nil }
             // The uptime counter is 32 bits and wraps every 49.7 days; the age doesn't.
@@ -337,8 +343,8 @@ struct RouterFlowTable {
             let start = record.start ?? record.end ?? now
             let end = record.end ?? record.start ?? now
             var flow = flows[key] ?? RouterFlow(key: key, firstSeen: start, lastSeen: end, updated: now)
-            flow.bytes += record.bytes
-            flow.packets += record.packets
+            flow.bytes = Self.sum(flow.bytes, record.bytes)
+            flow.packets = Self.sum(flow.packets, record.packets)
             flow.firstSeen = min(flow.firstSeen, start)
             flow.lastSeen = max(flow.lastSeen, end)
             flow.updated = now
@@ -351,6 +357,12 @@ struct RouterFlowTable {
             }
         }
         version += 1
+    }
+
+    /// Counters are never negative, so only the top can be passed.
+    private static func sum(_ a: Int, _ b: Int) -> Int {
+        let (sum, overflow) = a.addingReportingOverflow(b)
+        return overflow ? .max : sum
     }
 
     /// Drops flows no record has updated for `FlowAggregator.idleLimit`, as the

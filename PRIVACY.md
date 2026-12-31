@@ -1,6 +1,6 @@
 # WiFiDetect Privacy Policy
 
-Last updated: December 12, 2026
+Last updated: December 31, 2026
 
 WiFiDetect is made by Zeyan Lin. This policy covers WiFiDetect for iPhone and iPad and WiFiDetect for Mac.
 
@@ -8,7 +8,7 @@ WiFiDetect is made by Zeyan Lin. This policy covers WiFiDetect for iPhone and iP
 
 ## WiFiDetect for iPhone and iPad
 
-- **Wi-Fi network name.** iOS shows the name of the Wi-Fi network only to apps with location access, so WiFiDetect asks for it, and only when you tap Show Name. It reads the network's name and nothing else: it never asks where you are, and the name isn't stored.
+- **Wi-Fi network name.** iOS shows the name of the Wi-Fi network only to apps with location access, so WiFiDetect asks for it, and only when you tap Show Name. It reads the network's name and nothing else: it never asks where you are. The name isn't stored, except for the network you sign in to a 4G router on (see Router 4G signal).
 - **Your Mac's readings.** To show a Mac's Wi-Fi chart, the app looks for Macs running WiFiDetect on your local network (Bonjour) and connects to the one you choose. It receives that Mac's signal, noise, channel and transmit rate, which it keeps in memory while it runs and never stores.
 - **Round trips.** While the This Device page is open, the app times round trips (ICMP echo, "ping") to your router and to 1.1.1.1, a public address run by Cloudflare. These packets carry nothing about you or your device. Like any internet traffic, they reach Cloudflare from your network's public IP address. The results are kept in memory for one minute and never stored.
 - **Settings.** The page you last had open and whether to look for Macs are saved on the device, in the app's own preferences.
@@ -26,7 +26,7 @@ WiFiDetect is made by Zeyan Lin. This policy covers WiFiDetect for iPhone and iP
 ## On both iPhone, iPad and Mac
 
 - **Bluetooth devices.** The Bluetooth page lists Bluetooth Low Energy devices advertising nearby, with their names, makers and signal strength, and on a Mac also the classic Bluetooth devices connected to it. iOS and macOS ask for Bluetooth access first. Devices are kept in memory while the page is open and forgotten two minutes after they go quiet; nothing is stored or sent anywhere.
-- **Router 4G signal (off until you sign in).** If your Wi-Fi router has its own mobile (4G) connection and is a supported make, WiFiDetect can sign in to the router's web page on your local network, with the admin password you enter, and read the router's signal (RSRP, RSRQ, SINR), carrier, cell ID and traffic counters every 5 seconds. The password is kept in your device's keychain and is sent only to the router at the address you gave; Sign Out deletes it. Readings are kept in memory for an hour and not stored.
+- **Router 4G signal (off until you sign in).** If your Wi-Fi router has its own mobile (4G) connection and is a supported make, WiFiDetect can sign in to the router's web page on your local network, with the admin password you enter, and read the router's signal (RSRP, RSRQ, SINR), carrier, cell ID and traffic counters every 5 seconds. The password is kept in your device's keychain and is sent only to the address you gave, and only on the networks you signed in on. To know those again, the app keeps the hardware address of the router or gateway (Mac) or the Wi-Fi network's name (iPhone and iPad, if you've allowed location access) in its own preferences on the device, and sends them nowhere. Sign Out deletes the password and these. Readings are kept in memory for an hour and not stored.
 
 ## Crash reports
 
@@ -48,7 +48,7 @@ Questions about this policy or WiFiDetect: zeyanlin@outlook.com, or open an issu
 
 # WiFiDetect 隱私權政策
 
-最後更新：2026 年 12 月 12 日
+最後更新：2026 年 12 月 31 日
 
 WiFiDetect 由 Zeyan Lin 開發。本政策適用於 iPhone 與 iPad 版的 WiFiDetect，以及 Mac 版的 WiFiDetect。
 
@@ -56,7 +56,7 @@ WiFiDetect 由 Zeyan Lin 開發。本政策適用於 iPhone 與 iPad 版的 WiFi
 
 ## iPhone 與 iPad 版
 
-- **Wi-Fi 網路名稱**：iOS 只讓有位置權限的 app 看到 Wi-Fi 網路名稱，所以 WiFiDetect 只在你點「Show Name」時才要求位置權限。它只讀網路名稱，從不讀取你的位置，名稱也不會被儲存。
+- **Wi-Fi 網路名稱**：iOS 只讓有位置權限的 app 看到 Wi-Fi 網路名稱，所以 WiFiDetect 只在你點「Show Name」時才要求位置權限。它只讀網路名稱，從不讀取你的位置。名稱不會被儲存，只有你登入 4G 路由器時所在的網路例外（見「路由器的 4G 訊號」）。
 - **Mac 的讀數**：為了顯示 Mac 的 Wi-Fi 圖表，app 會在區域網路上尋找執行 WiFiDetect 的 Mac（Bonjour），並連到你選的那一台，接收它的訊號、雜訊、頻道與傳輸速率。這些資料只在 app 執行時存在記憶體裡，不會儲存。
 - **往返時間**：開著「This Device」頁面時，app 會量測到你的路由器與 1.1.1.1（Cloudflare 營運的公開位址）的往返時間（ICMP echo，即 ping）。這些封包不帶任何關於你或你裝置的資訊；如同所有網際網路流量，它們會從你網路的公開 IP 位址抵達 Cloudflare。結果在記憶體中保留一分鐘，不會儲存。
 - **設定**：上次開啟的頁面、是否尋找 Mac，存在裝置上 app 自己的偏好設定裡。
@@ -74,7 +74,7 @@ WiFiDetect 由 Zeyan Lin 開發。本政策適用於 iPhone 與 iPad 版的 WiFi
 ## iPhone、iPad 與 Mac 版共通
 
 - **藍牙裝置**：「藍牙」頁列出附近正在廣播的低功耗藍牙裝置，包括名稱、製造商與訊號強度；Mac 上也會列出已連線的傳統藍牙裝置。iOS 與 macOS 會先詢問藍牙權限。裝置只在頁面開著時存在記憶體裡，停止廣播兩分鐘後就忘掉，不會儲存或傳到任何地方。
-- **路由器的 4G 訊號（登入前不會啟用）**：如果你的 Wi-Fi 路由器本身有行動網路（4G）連線、而且是支援的廠牌，WiFiDetect 可以用你輸入的管理員密碼，在區域網路上登入路由器的網頁，每 5 秒讀取路由器的訊號（RSRP、RSRQ、SINR）、電信業者、基地台 ID 與流量計數。密碼存在你裝置的鑰匙圈裡，只會傳給你指定位址的那台路由器；按「登出」就會刪除。讀數在記憶體中保留一小時，不會儲存。
+- **路由器的 4G 訊號（登入前不會啟用）**：如果你的 Wi-Fi 路由器本身有行動網路（4G）連線、而且是支援的廠牌，WiFiDetect 可以用你輸入的管理員密碼，在區域網路上登入路由器的網頁，每 5 秒讀取路由器的訊號（RSRP、RSRQ、SINR）、電信業者、基地台 ID 與流量計數。密碼存在你裝置的鑰匙圈裡，只會傳到你指定的位址，而且只在你登入過的網路上傳送。為了認出那些網路，app 會把路由器或閘道的硬體位址（Mac），或 Wi-Fi 網路名稱（iPhone 與 iPad，你已允許位置權限時）存在裝置上 app 自己的偏好設定裡，不會傳到任何地方。按「登出」就會刪除密碼與這些紀錄。讀數在記憶體中保留一小時，不會儲存。
 
 ## 當機報告
 

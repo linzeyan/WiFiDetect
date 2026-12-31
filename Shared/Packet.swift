@@ -254,7 +254,7 @@ enum PacketParser {
             guard frame.count >= 4 else { return nil }
             let raw = frame.loadUnaligned(as: UInt32.self)
             let family = linkType == DLT_LOOP ? UInt32(bigEndian: raw) : raw
-            switch Int32(family) {
+            switch Int32(truncatingIfNeeded: family) {
             case AF_INET: return (false, 4)
             case AF_INET6, 24, 28, 30: return (true, 4) // AF_INET6 differs across BSDs
             default: return nil

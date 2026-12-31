@@ -36,9 +36,15 @@ struct RouterView: View {
                     Label {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(error.localizedDescription)
+                            if let advice = error.signInHereAdvice {
+                                Text(advice).font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
                     } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusCritical)
+                        CellularErrorIcon(error: error)
+                    }
+                    if error.signInHereAdvice != nil {
+                        Button("Sign In Here") { monitor.signInHere() }
                     }
                 }
                 if monitor.isConnecting, monitor.latest == nil {

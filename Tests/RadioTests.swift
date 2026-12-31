@@ -41,6 +41,15 @@ struct LinkHubTests {
         #expect(reading.rsrp == nil && reading.rsrq == nil && reading.sinr == nil)
     }
 
+    /// A number no signal can have is a missing one: the page can't write it out, nor the
+    /// chart scale to it.
+    @Test(arguments: ["9223372036854775807", "-9223372036854775808", "-201"])
+    func impossibleFiguresAreMissing(figure: String) throws {
+        let network = try json(#"{"NetworkType":8,"SINR":"\#(figure)","RSRP":"\#(figure)","RSRQ":\#(figure),"RSSI":\#(figure)}"#)
+        let reading = LinkHubRouter.reading(network: network, connection: [:], date: .now)
+        #expect(reading.rsrp == nil && reading.rsrq == nil && reading.sinr == nil && reading.rssi == nil)
+    }
+
     /// Polling on with a wrong password would spend the router's five attempts in 25 seconds.
     @Test func wrongPasswordStopsPolling() {
         #expect(CellularError.wrongPassword(attemptsLeft: 4).stopsPolling)
@@ -90,6 +99,27 @@ struct HuaweiTests {
         let status = try xml("<response><CurrentNetworkType>0</CurrentNetworkType></response>")
         let reading = HuaweiRouter.reading(signal: signal, status: status, plmn: [:], traffic: [:], date: .now)
         #expect(reading.rsrp == nil && reading.sinr == nil)
+    }
+
+    @Test(arguments: ["99999999999999999999dBm", "-99999999999999999999dBm", "-201dBm"])
+    func impossibleFiguresAreMissing(figure: String) {
+        #expect(HuaweiRouter.number(figure) == nil)
+    }
+
+    /// The rounds come from whatever answers as the router: too many would hold a core for
+    /// minutes, and a number that isn't a count of rounds is no challenge.
+    @Test(arguments: ["-1", "0", "1000001", "9223372036854775807", "", "x"])
+    func impossibleRoundsAreNoChallenge(rounds: String) {
+        #expect(HuaweiRouter.rounds(rounds) == nil)
+    }
+
+    @Test func readsTheChallengesRounds() {
+        #expect(HuaweiRouter.rounds("100") == 100)
+        #expect(HuaweiRouter.rounds(nil) == nil)
+    }
+
+    @Test func derivesAKeyFromAnyRounds() {
+        #expect(HuaweiRouter.pbkdf2SHA256(password: "x", salt: Data([1]), iterations: -1).count == 32)
     }
 
     @Test func readsErrorsAndTokens() throws {
@@ -169,6 +199,14 @@ struct CellularMonitorTests {
     @Test func counterResetIsNoThroughput() {
         let a = CellularReading(date: Date(timeIntervalSince1970: 0), receivedBytes: 5_000, sentBytes: 5_000)
         let b = CellularReading(date: Date(timeIntervalSince1970: 5), receivedBytes: 10, sentBytes: 10)
+        #expect(CellularMonitor.throughput(from: a, to: b) == nil)
+    }
+
+    /// Both counters are whatever the router sends: one below zero is no count.
+    @Test(arguments: [(Int64.min, Int64(0)), (0, .min), (.min, .min)])
+    func negativeCountersAreNoThroughput(received: Int64, sent: Int64) {
+        let a = CellularReading(date: Date(timeIntervalSince1970: 0), receivedBytes: received, sentBytes: sent)
+        let b = CellularReading(date: Date(timeIntervalSince1970: 5), receivedBytes: .max, sentBytes: .max)
         #expect(CellularMonitor.throughput(from: a, to: b) == nil)
     }
 

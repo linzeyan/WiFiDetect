@@ -157,6 +157,30 @@ struct FlowExportTests {
         #expect(parse([0, 5] + [UInt8](repeating: 0, count: 30), &templates) == nil)
         #expect(parse([0, 10, 0, 3] + [UInt8](repeating: 0, count: 12), &templates) == nil)
     }
+
+    /// Any device on the network can send these: a time past what fits is no time, and
+    /// the record's addresses and counters still read.
+    @Test(arguments: [
+        ([(150, 8)], be64(.max)), ([(151, 8)], be64(.max)),
+        ([(160, 8), (22, 4)], be64(.max) + be32(1)), ([(160, 8), (21, 4)], be64(.max) + be32(1)),
+    ] as [([(Int, Int)], [UInt8])])
+    func aTimePastWhatFitsIsNoTime(fields: [(Int, Int)], values: [UInt8]) throws {
+        let layout = template(256, [(8, 4), (12, 4)] + fields)
+        var templates = FlowTemplates()
+        let message = try #require(parse(ipfix(flowSet(2, layout), flowSet(256, bytes(laptop) + bytes(server) + values)), &templates))
+        try #require(message.flows.count == 1)
+        #expect(message.flows[0].start == nil && message.flows[0].end == nil)
+        #expect(message.flows[0].source == laptop)
+    }
+
+    /// NetFlow v9 leaves a field's length to the template: an uptime can come in 8 bytes,
+    /// with the top bit set.
+    @Test func anUptimeInEightBytesReads() throws {
+        let layout = template(256, [(8, 4), (12, 4), (22, 8)])
+        var templates = FlowTemplates()
+        let message = try #require(parse(netFlowV9(uptime: 100_000, exported: 1_760_000_000, flowSet(0, layout), flowSet(256, bytes(laptop) + bytes(server) + be64(.min))), &templates))
+        #expect(message.flows.map(\.destination) == [server])
+    }
 }
 
 // MARK: Table
@@ -194,6 +218,18 @@ struct RouterFlowTableTests {
         let flow = try #require(table.flows.values.first { $0.key.exporter == router })
         #expect(flow.bytes == 200 && flow.packets == 2)
         #expect(flow.updated == now.addingTimeInterval(60))
+    }
+
+    /// Counters come in up to 8 bytes: past the largest that fits, a sum stays there, and
+    /// one with its top bit set is as large, not less than nothing.
+    @Test(arguments: [(Int.max, 1), (1, Int.max), (Int.max, Int.max), (-1, 0), (1, -1)])
+    func aSumPastWhatFitsStaysAtTheLargest(first: Int, second: Int) {
+        var table = RouterFlowTable()
+        let layout = template(256, [(8, 4), (12, 4), (1, 8), (2, 8)])
+        let ends = bytes(laptop) + bytes(server)
+        table.receive(ipfix(flowSet(2, layout), flowSet(256, ends + be64(first) + be64(first) + ends + be64(second) + be64(second))), from: router, at: now)
+        #expect(table.flows.values.map(\.bytes) == [.max])
+        #expect(table.flows.values.map(\.packets) == [.max])
     }
 
     /// A router without NTP says it's 1970. Idleness goes by when records arrive here:

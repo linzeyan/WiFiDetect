@@ -72,6 +72,11 @@ func signed(_ value: Int) -> String {
     value < 0 ? "\u{2212}\(-value)" : "\(value)"
 }
 
+/// nil for a number that isn't a speed: an iPhone reads it from the network.
+func mbps(_ value: Double) -> String? {
+    Int(exactly: value.rounded(.towardZero)).map { "\($0) Mbps" }
+}
+
 /// Round trips on the local network are often a few ms, where a tenth matters.
 func milliseconds(_ value: Double) -> String {
     "\(value.formatted(.number.precision(.fractionLength(value < 10 ? 1 : 0)))) ms"

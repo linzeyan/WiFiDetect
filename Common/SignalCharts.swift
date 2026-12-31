@@ -150,7 +150,7 @@ struct SignalHeader: View {
         HStack(alignment: .top, spacing: 20) {
             tile("Noise", sample?.noise.map(dBm))
             tile("SNR", sample?.snr.map { "\($0) dB" }, badge: sample?.snr.flatMap { snrBadge(thresholds.grade(snr: $0)) })
-            tile("Tx rate", sample?.rssi == nil ? nil : txRate.map { "\(Int($0)) Mbps" })
+            tile("Tx rate", sample?.rssi == nil ? nil : txRate.flatMap(mbps))
         }
     }
 

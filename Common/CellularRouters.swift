@@ -14,13 +14,15 @@ actor HuaweiRouter: CellularRouter {
     private let username = "admin"
     private let password: String
     private let session: URLSession
+    private let admit: @Sendable () async throws -> Void
     private var tokens: [String] = []
     private var isSignedIn = false
 
-    init(host: String, password: String, session: URLSession = URLSession(configuration: .ephemeral)) {
+    init(host: String, password: String, session: URLSession, admit: @escaping @Sendable () async throws -> Void) {
         self.host = host
         self.password = password
         self.session = session
+        self.admit = admit
     }
 
     func reading() async throws -> CellularReading {
@@ -73,7 +75,7 @@ actor HuaweiRouter: CellularRouter {
             return nil
         }
         guard let saltHex = challenge["salt"], let salt = Data(hex: saltHex),
-              let iterations = challenge["iterations"].flatMap({ Int($0) }),
+              let iterations = Self.rounds(challenge["iterations"]),
               let server = challenge["servernonce"] else { return nil }
         return (first, salt, iterations, server)
     }
@@ -140,6 +142,7 @@ actor HuaweiRouter: CellularRouter {
     }
 
     private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        try await admit()
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { throw CellularError.unexpected("not HTTP") }
@@ -202,7 +205,7 @@ actor HuaweiRouter: CellularRouter {
                 _ = CCKeyDerivationPBKDF(
                     CCPBKDFAlgorithm(kCCPBKDF2), passwordBytes.map { CChar(bitPattern: $0) }, passwordBytes.count,
                     saltBytes.bindMemory(to: UInt8.self).baseAddress, salt.count,
-                    CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), UInt32(iterations),
+                    CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), UInt32(clamping: iterations),
                     outBytes.bindMemory(to: UInt8.self).baseAddress, 32)
             }
         }
@@ -221,8 +224,13 @@ actor HuaweiRouter: CellularRouter {
 
     /// Values come with units ("-108dBm", "-13.0dB"); RSRQ can carry a decimal.
     static func number(_ text: String?) -> Int? {
-        guard let text, let match = text.firstMatch(of: /-?\d+(\.\d+)?/), let value = Double(match.0) else { return nil }
+        guard let text, let match = text.firstMatch(of: /-?\d+(\.\d+)?/), let value = Double(match.0), abs(value) <= 200 else { return nil }
         return Int(value.rounded())
+    }
+
+    /// Whatever answers as the router picks these: past a million, only to keep us busy.
+    static func rounds(_ text: String?) -> Int? {
+        text.flatMap { Int($0) }.flatMap { (1 ... 1_000_000).contains($0) ? $0 : nil }
     }
 
     static func reading(signal: [String: String], status: [String: String], plmn: [String: String], traffic: [String: String], date: Date) -> CellularReading {
@@ -307,11 +315,13 @@ actor ZTERouter: CellularRouter {
     let host: String
     private let password: String
     private let session: URLSession
+    private let admit: @Sendable () async throws -> Void
 
-    init(host: String, password: String, session: URLSession = URLSession(configuration: .ephemeral)) {
+    init(host: String, password: String, session: URLSession, admit: @escaping @Sendable () async throws -> Void) {
         self.host = host
         self.password = password
         self.session = session
+        self.admit = admit
     }
 
     func reading() async throws -> CellularReading {
@@ -362,6 +372,7 @@ actor ZTERouter: CellularRouter {
     }
 
     private func json(_ request: URLRequest) async throws -> [String: Any] {
+        try await admit()
         let data: Data
         do {
             (data, _) = try await session.data(for: request)

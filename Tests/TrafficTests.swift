@@ -116,6 +116,15 @@ struct PacketParserTests {
         #expect(summary.destinationPort == 6000)
     }
 
+    /// Those 4 bytes come from the file: a family no system has is no address, whatever
+    /// its number.
+    @Test(arguments: [DLT_NULL, DLT_LOOP])
+    func anUnknownAddressFamilyStillCounts(linkType: Int32) {
+        let summary = parse([0xff, 0xff, 0xff, 0xff] + ipv4(17, bytes(mac), bytes(mac), udp(5000, 6000)), linkType: linkType)
+        #expect(summary.source == nil)
+        #expect(summary.length == 32)
+    }
+
     @Test func addressText() {
         #expect(IPAddress("2001:db8::10")?.description == "2001:db8::10")
         #expect(mac.description == "192.168.1.10")
@@ -189,6 +198,20 @@ struct FlowAggregatorTests {
         #expect(aggregator.dropped[2] == 5)
         // The non-IP frame counts toward totals but has no connection to show.
         #expect(aggregator.totals.packetsIn == 5)
+        #expect(aggregator.flows.count == 1)
+    }
+
+    /// A capture file's times are whatever is written in it: a packet from no second that
+    /// can be plotted still counts, and its connection shows.
+    @Test(arguments: [Double(Int.max), -Double(Int.max), 1e300, -1, .infinity, .nan])
+    func aPacketFromAnImpossibleTimeStillCounts(time: Double) {
+        var aggregator = FlowAggregator()
+        aggregator.ingest(CaptureBatch(capture: 1, packets: [
+            packet(time, from: mac, 52000, to: server, 443, length: 100),
+            packet(100, from: mac, 52000, to: server, 443, length: 100),
+        ], dropped: 0))
+        #expect(aggregator.seconds.keys.sorted() == [100])
+        #expect(aggregator.totals.packetsIn == 2)
         #expect(aggregator.flows.count == 1)
     }
 

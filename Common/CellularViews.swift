@@ -6,6 +6,19 @@ extension Color {
     static let sinr = snr
 }
 
+/// Not reading on another network is the app doing its job, not a failure, so it isn't red.
+struct CellularErrorIcon: View {
+    let error: CellularError
+
+    var body: some View {
+        if error.signInHereAdvice == nil {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusCritical)
+        } else {
+            Image(systemName: "wifi.exclamationmark").foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// What is limiting the router's mobile link, in a sentence, then the three measures.
 struct CellularHeader: View {
     let reading: CellularReading?

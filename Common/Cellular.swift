@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 import Security
 import os
@@ -30,6 +31,10 @@ enum CellularError: Error, Equatable, LocalizedError {
     case signInRejected(String)
     case unreachable(String)
     case unexpected(String)
+    /// Nothing was sent: this isn't a network the user signed in to the router on.
+    case otherNetwork
+    /// Nothing was sent: which network this is can't be told, or none was remembered.
+    case unknownNetwork
 
     var errorDescription: String? {
         switch self {
@@ -49,6 +54,21 @@ enum CellularError: Error, Equatable, LocalizedError {
             String(localized: "Can't reach the router: \(detail)")
         case .unexpected(let detail):
             String(localized: "The router answered in a way WiFiDetect doesn't understand: \(detail)")
+        case .otherNetwork:
+            String(localized: "Reading is paused: this isn't the network you signed in on.")
+        case .unknownNetwork:
+            String(localized: "Reading is paused: WiFiDetect can't tell if this is the network you signed in on.")
+        }
+    }
+
+    /// Whether signing in on this network is the way on, and what to know before doing it.
+    var signInHereAdvice: String? {
+        switch self {
+        case .otherNetwork:
+            String(localized: "It resumes on that network. Sign in here only if your router is on this one too: its password is sent.")
+        case .unknownNetwork:
+            String(localized: "Sign in here only if this is your router's network: its password is sent.")
+        default: nil
         }
     }
 
@@ -63,13 +83,14 @@ enum CellularError: Error, Equatable, LocalizedError {
     var stopsPolling: Bool {
         switch self {
         case .noPassword, .wrongPassword, .locked, .signInRejected: true
-        case .unreachable, .unexpected: false
+        case .unreachable, .unexpected, .otherNetwork, .unknownNetwork: false
         }
     }
 }
 
 /// A router that reports its own cellular link. Each make speaks its own API; adding one
-/// is a type conforming to this and a case in `RouterModel`.
+/// is a type conforming to this and a case in `RouterModel`. Each asks `admit` before every
+/// request, which throws where nothing may be sent (`RouterNetworks`).
 protocol CellularRouter: Sendable {
     func reading() async throws -> CellularReading
     func signOut() async
@@ -100,11 +121,11 @@ enum RouterModel: String, CaseIterable, Identifiable, Sendable {
         self == .linkHub
     }
 
-    func router(host: String, password: String) -> any CellularRouter {
+    func router(host: String, password: String, session: URLSession?, admit: @escaping @Sendable () async throws -> Void) -> any CellularRouter {
         switch self {
-        case .linkHub: LinkHubRouter(host: host, password: password)
-        case .huawei: HuaweiRouter(host: host, password: password)
-        case .zte: ZTERouter(host: host, password: password)
+        case .linkHub: LinkHubRouter(host: host, password: password, session: session ?? .shared, admit: admit)
+        case .huawei: HuaweiRouter(host: host, password: password, session: session ?? URLSession(configuration: .ephemeral), admit: admit)
+        case .zte: ZTERouter(host: host, password: password, session: session ?? URLSession(configuration: .ephemeral), admit: admit)
         }
     }
 }
@@ -119,12 +140,14 @@ actor LinkHubRouter: CellularRouter {
     let host: String
     private let password: String
     private let session: URLSession
+    private let admit: @Sendable () async throws -> Void
     private var token: String?
 
-    init(host: String, password: String, session: URLSession = .shared) {
+    init(host: String, password: String, session: URLSession, admit: @escaping @Sendable () async throws -> Void) {
         self.host = host
         self.password = password
         self.session = session
+        self.admit = admit
     }
 
     static func encode(_ text: String) -> String {
@@ -198,6 +221,7 @@ actor LinkHubRouter: CellularRouter {
             request.setValue(Self.encode(token), forHTTPHeaderField: "_TclRequestVerificationToken")
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: ["id": "12", "jsonrpc": "2.0", "method": method, "params": params])
+        try await admit()
         let data: Data
         do {
             (data, _) = try await session.data(for: request)
@@ -235,15 +259,15 @@ actor LinkHubRouter: CellularRouter {
         }
         let technology = int(network["NetworkType"])
         let registered = technology.map { $0 != 0 } ?? false
-        let sinr = int(network["SINR"])
+        let sinr = int(network["SINR"]).flatMap { (-200 ... 200).contains($0) ? $0 : nil }
         let carrier = (network["SpnName"] as? String)?.trimmingCharacters(in: .whitespaces)
         let cell = network["CellId"].map { "\($0)" }
         return CellularReading(
             date: date,
-            rsrp: registered ? int(network["RSRP"]).flatMap { $0 < 0 ? $0 : nil } : nil,
-            rsrq: registered ? int(network["RSRQ"]).flatMap { $0 < 0 ? $0 : nil } : nil,
+            rsrp: registered ? int(network["RSRP"]).flatMap { (-200 ..< 0).contains($0) ? $0 : nil } : nil,
+            rsrq: registered ? int(network["RSRQ"]).flatMap { (-200 ..< 0).contains($0) ? $0 : nil } : nil,
             sinr: registered && technology.map(isLTE) == true ? sinr : nil,
-            rssi: registered ? int(network["RSSI"]).flatMap { $0 < 0 ? $0 : nil } : nil,
+            rssi: registered ? int(network["RSSI"]).flatMap { (-200 ..< 0).contains($0) ? $0 : nil } : nil,
             technology: technology.flatMap(technologyName),
             carrier: carrier?.isEmpty == false ? carrier : nil,
             cellID: cell?.isEmpty == false ? cell : nil,
@@ -331,6 +355,56 @@ extension CellularReading {
     }
 }
 
+// MARK: Networks
+
+/// The networks a router's user signed in on, the only ones its password and everything
+/// else for it may go out on: on any other, the same address is someone else's device.
+@MainActor
+final class RouterNetworks {
+    /// Past this long without a check the app has most likely been suspended or the Mac
+    /// asleep, when a change of network goes unseen.
+    static let unwatched: Duration = .seconds(30)
+
+    private(set) var known: [String]
+    /// The network the user just said is the router's; its identity is nil while it can't be told.
+    private var here: (network: String?, checked: ContinuousClock.Instant)?
+    private let identify: (String) async -> String?
+    private let now: () -> ContinuousClock.Instant
+
+    init(known: [String], identify: @escaping (String) async -> String?, now: @escaping () -> ContinuousClock.Instant) {
+        self.known = known
+        self.identify = identify
+        self.now = now
+    }
+
+    func signInHere() {
+        here = (nil, now())
+    }
+
+    /// A network that can't be told apart from others is the user's word only until it changes.
+    func networkChanged() {
+        if here?.network == nil { here = nil }
+    }
+
+    func admit(_ host: String) async throws {
+        let network = await identify(host)
+        if let network, known.contains(network) { return }
+        if let here, here.network.map({ $0 == network }) ?? (now() - here.checked < Self.unwatched) {
+            self.here = (network, now())
+            return
+        }
+        throw network == nil || known.isEmpty ? CellularError.unknownNetwork : .otherNetwork
+    }
+
+    /// The router answered: this network is one of its own from now on. False when that's
+    /// known already, or can't be told.
+    func remember() -> Bool {
+        guard let network = here?.network, !known.contains(network) else { return false }
+        known.append(network)
+        return true
+    }
+}
+
 // MARK: Monitor
 
 struct CellularThroughput: Equatable, Sendable {
@@ -367,22 +441,46 @@ final class CellularMonitor {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let keychain: CellularKeychain
+    @ObservationIgnored private let session: URLSession?
+    @ObservationIgnored private let interval: Duration
+    @ObservationIgnored private let identify: (String) async -> String?
+    @ObservationIgnored private let now: () -> ContinuousClock.Instant
+    @ObservationIgnored private var networks: RouterNetworks
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var router: (any CellularRouter)?
+    #if os(iOS)
+    @ObservationIgnored private let pathMonitor = NWPathMonitor(requiredInterfaceType: .wifi)
+    #else
+    @ObservationIgnored private let pathMonitor = NWPathMonitor()
+    #endif
+    @ObservationIgnored private var path: (status: NWPath.Status, interfaces: [NWInterface], gateways: [NWEndpoint])?
 
     enum Keys {
         static let model = "cellularRouterModel"
         static let host = "cellularRouterHost"
         static let enabled = "cellularEnabled"
+        static let networks = "cellularRouterNetworks"
     }
 
-    init(defaults: UserDefaults = .standard, keychain: CellularKeychain = CellularKeychain()) {
+    init(
+        defaults: UserDefaults = .standard, keychain: CellularKeychain = CellularKeychain(), session: URLSession? = nil, interval: Duration = CellularMonitor.interval,
+        identify: @escaping (String) async -> String? = NetworkIdentity.current(host:), now: @escaping () -> ContinuousClock.Instant = { .now }
+    ) {
         self.defaults = defaults
         self.keychain = keychain
+        self.session = session
+        self.interval = interval
+        self.identify = identify
+        self.now = now
+        networks = RouterNetworks(known: defaults.stringArray(forKey: Keys.networks) ?? [], identify: identify, now: now)
         let model = defaults.string(forKey: Keys.model).flatMap(RouterModel.init) ?? .linkHub
         self.model = model
         host = defaults.string(forKey: Keys.host) ?? model.defaultHost
         isEnabled = defaults.bool(forKey: Keys.enabled)
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            MainActor.assumeIsolated { self?.pathChanged(path) }
+        }
+        pathMonitor.start(queue: .main)
         restart()
     }
 
@@ -394,17 +492,46 @@ final class CellularMonitor {
         !isEnabled || error?.stopsPolling == true
     }
 
-    /// Saves the password and starts reading with it.
+    /// Saves the password and starts reading with it, on this network only.
     func signIn(password: String) {
         keychain.setPassword(password)
         hasPassword = true
+        forgetNetworks()
+        networks.signInHere()
         if isEnabled { restart() } else { isEnabled = true }
     }
 
-    /// Stops reading, signs out of the router and forgets the password.
+    /// Signs in to the same router, with the saved password, on this network too.
+    func signInHere() {
+        guard let router else { return }
+        networks.signInHere()
+        error = nil
+        isConnecting = true
+        poll(router)
+    }
+
+    /// Stops reading, signs out of the router and forgets the password and the networks.
     func signOut() {
         keychain.deletePassword()
+        forgetNetworks()
         isEnabled = false
+    }
+
+    /// The router being left keeps its own, so it's still signed out of only where it is.
+    private func forgetNetworks() {
+        networks = RouterNetworks(known: [], identify: identify, now: now)
+        defaults.removeObject(forKey: Keys.networks)
+    }
+
+    /// The path also says how good the link is, which is no change of network.
+    private func pathChanged(_ path: NWPath) {
+        let new = (status: path.status, interfaces: path.availableInterfaces, gateways: path.gateways)
+        if let old = self.path, old != new { networkChanged() }
+        self.path = new
+    }
+
+    func networkChanged() {
+        networks.networkChanged()
     }
 
     private func restart() {
@@ -423,14 +550,21 @@ final class CellularMonitor {
             error = .noPassword
             return
         }
-        let router = model.router(host: host.trimmingCharacters(in: .whitespaces), password: password)
+        let host = host.trimmingCharacters(in: .whitespaces)
+        let router = model.router(host: host, password: password, session: session) { [networks] in try await networks.admit(host) }
         self.router = router
         isConnecting = true
-        task = Task { [weak self] in
+        poll(router)
+    }
+
+    private func poll(_ router: any CellularRouter) {
+        task?.cancel()
+        task = Task { [weak self, networks, interval] in
             while !Task.isCancelled {
                 do {
                     let reading = try await router.reading()
                     guard !Task.isCancelled else { return }
+                    if networks.remember() { self?.defaults.set(networks.known, forKey: Keys.networks) }
                     self?.record(reading)
                 } catch let failure as CellularError {
                     guard !Task.isCancelled else { return }
@@ -440,7 +574,7 @@ final class CellularMonitor {
                     guard !Task.isCancelled else { return }
                     self?.fail(.unexpected(error.localizedDescription))
                 }
-                try? await Task.sleep(for: Self.interval)
+                try? await Task.sleep(for: interval)
             }
         }
     }
@@ -467,8 +601,8 @@ final class CellularMonitor {
     nonisolated static func throughput(from a: CellularReading, to b: CellularReading) -> CellularThroughput? {
         let seconds = b.date.timeIntervalSince(a.date)
         guard seconds > 0,
-              let r0 = a.receivedBytes, let r1 = b.receivedBytes, r1 >= r0,
-              let s0 = a.sentBytes, let s1 = b.sentBytes, s1 >= s0 else { return nil }
+              let r0 = a.receivedBytes, let r1 = b.receivedBytes, r0 >= 0, r1 >= r0,
+              let s0 = a.sentBytes, let s1 = b.sentBytes, s0 >= 0, s1 >= s0 else { return nil }
         return CellularThroughput(received: Double(r1 - r0) * 8 / seconds, sent: Double(s1 - s0) * 8 / seconds)
     }
 }

@@ -59,7 +59,8 @@ struct FlowAggregator {
     /// including broadcast and multicast from other hosts, is inbound.
     var localAddresses: Set<IPAddress> = []
     private(set) var flows: [FlowKey: Flow] = [:]
-    /// Totals per whole second since 1970. Non-IP frames count here but have no flow.
+    /// Totals per whole second since 1970. Non-IP frames count here but have no flow, and
+    /// a packet from a time no capture has, as a file can say, only in `totals`.
     private(set) var seconds: [Int: TrafficCounts] = [:]
     private(set) var totals = TrafficCounts()
     /// Packets per capture id: a recording's count, to hold up against its file.
@@ -90,7 +91,9 @@ struct FlowAggregator {
             }
         }
         let outbound = packet.source.map(localAddresses.contains) ?? false
-        seconds[Int(packet.time), default: TrafficCounts()].add(packet.length, outbound: outbound)
+        if (0 ... Date.distantFuture.timeIntervalSince1970).contains(packet.time) {
+            seconds[Int(packet.time), default: TrafficCounts()].add(packet.length, outbound: outbound)
+        }
         totals.add(packet.length, outbound: outbound)
         guard let source = packet.source, let destination = packet.destination else { return }
         let key = outbound

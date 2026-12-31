@@ -153,13 +153,21 @@ enum CellularWindow: TimeInterval, CaseIterable, Identifiable {
 }
 
 private struct ErrorBanner: View {
+    @Environment(CellularMonitor.self) private var monitor
     let error: CellularError
 
     var body: some View {
         Label {
-            Text(error.localizedDescription).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(error.localizedDescription).textSelection(.enabled)
+                if let advice = error.signInHereAdvice {
+                    Text(advice).foregroundStyle(.secondary)
+                    Button("Sign In Here") { monitor.signInHere() }.padding(.top, 4)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.statusCritical)
+            CellularErrorIcon(error: error)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
